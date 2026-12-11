@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { siteConfig } from "@/config/site";
 
 export async function GET(req: NextRequest) {
   const auth = verifyAdminRequest(req);
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
           process.env.GOOGLE_CLIENT_SECRET &&
           process.env.GOOGLE_REFRESH_TOKEN
       ),
-      adsense: Boolean(process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID),
+      adsense: Boolean(siteConfig.adsensePublisherId),
     },
   });
 }

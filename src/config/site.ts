@@ -20,8 +20,9 @@ export const siteConfig = {
   description:
     "Fast, browser-based calculators and visual utilities for TikTok/Reels creators, Etsy & Shopify sellers, freelancers, and AI builders. 100% free, privacy-first, no signup required.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "https://creatortooldeck.com").replace(/\/$/, ""),
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@creatortooldeck.com",
-  adsensePublisherId: process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID || "",
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "yuho75@gmail.com",
+  adsensePublisherId:
+    process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID || "ca-pub-5395652837026950",
   twitterHandle: "@creatortooldeck",
   foundedYear: 2026,
 };
