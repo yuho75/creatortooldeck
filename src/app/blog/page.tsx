@@ -30,26 +30,43 @@ export default async function BlogIndexPage() {
           <Link
             key={post.slug}
             href={`/blog/${post.slug}`}
-            className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-indigo-300 hover:shadow-md"
+            className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
           >
             <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span className="rounded bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
-                  {post.category}
-                </span>
-                <span>&middot;</span>
-                <time dateTime={post.publishedAt}>{post.publishedAt}</time>
-                <span>&middot;</span>
-                <span>{post.readingTime}</span>
+              <div className="aspect-[1200/630] w-full overflow-hidden border-b border-slate-100 bg-slate-900">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/blog/${post.slug}/opengraph-image`}
+                  alt={post.title}
+                  width={1200}
+                  height={630}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                />
               </div>
-              <h2 className="mt-3 text-xl font-bold leading-snug text-slate-900 group-hover:text-indigo-700">
-                {post.title}
-              </h2>
-              <p className="mt-2.5 text-sm leading-6 text-slate-600">{post.excerpt}</p>
+              <div className="p-6 pb-2">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span className="rounded bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
+                    {post.category}
+                  </span>
+                  <span>&middot;</span>
+                  <time dateTime={post.publishedAt}>{post.publishedAt}</time>
+                  <span>&middot;</span>
+                  <span>{post.readingTime}</span>
+                </div>
+                <h2 className="mt-3 text-xl font-bold leading-snug text-slate-900 group-hover:text-indigo-700">
+                  {post.title}
+                </h2>
+                <p className="mt-2.5 line-clamp-3 text-sm leading-6 text-slate-600">
+                  {post.excerpt}
+                </p>
+              </div>
             </div>
-            <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600">
-              Read full breakdown
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            <div className="px-6 pb-6 pt-3">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600">
+                Read full breakdown
+                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+              </span>
             </div>
           </Link>
         ))}

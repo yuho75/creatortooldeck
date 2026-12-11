@@ -8,13 +8,25 @@ export const size = {
 };
 export const contentType = "image/png";
 
-const CATEGORY_GRADIENTS: Record<string, [string, string, string]> = {
-  "E-Commerce": ["#064e3b", "#0f766e", "#10b981"],
-  "Ecommerce Guides": ["#064e3b", "#0f766e", "#10b981"],
-  "AI & Tech": ["#312e81", "#4338ca", "#818cf8"],
-  "Freelance Pricing": ["#78350f", "#b45309", "#f59e0b"],
-  Creators: ["#4c1d95", "#6d28d9", "#a78bfa"],
-};
+function getGradientForCategory(category: string): [string, string, string] {
+  const c = category.toLowerCase();
+  if (c.includes("ecom") || c.includes("etsy") || c.includes("shopify") || c.includes("fee") || c.includes("margin")) {
+    return ["#064e3b", "#0f766e", "#34d399"];
+  }
+  if (c.includes("ai") || c.includes("api") || c.includes("tech") || c.includes("dev")) {
+    return ["#312e81", "#4338ca", "#818cf8"];
+  }
+  if (c.includes("freelanc") || c.includes("pricing") || c.includes("rate") || c.includes("consult")) {
+    return ["#78350f", "#b45309", "#fbbf24"];
+  }
+  if (c.includes("creator") || c.includes("video") || c.includes("social") || c.includes("tiktok") || c.includes("reels")) {
+    return ["#4c1d95", "#6d28d9", "#c084fc"];
+  }
+  if (c.includes("print") || c.includes("dpi") || c.includes("design") || c.includes("image")) {
+    return ["#0c4a6e", "#0369a1", "#38bdf8"];
+  }
+  return ["#0f172a", "#1e293b", "#6366f1"];
+}
 
 export default async function Image({
   params,
@@ -27,7 +39,7 @@ export default async function Image({
   const title = post?.title || `${siteConfig.name} Data-Backed Guide`;
   const category = post?.category || "Workflow Guide";
   const readingTime = post?.readingTime || "6 min read";
-  const [c1, c2, accent] = CATEGORY_GRADIENTS[category] || ["#0f172a", "#1e293b", "#6366f1"];
+  const [c1, c2, accent] = getGradientForCategory(category);
 
   return new ImageResponse(
     (
