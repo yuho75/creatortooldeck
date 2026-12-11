@@ -1,12 +1,25 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { AdminStudio } from "@/components/admin/AdminStudio";
+import { STUDIO_GATE_COOKIE, verifyGateToken } from "@/lib/studioGate";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Dual-Site Content Studio",
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  const cookieStore = await cookies();
+  const gateToken = cookieStore.get(STUDIO_GATE_COOKIE)?.value;
+
+  // Block direct /admin visits with a clean HTTP 404 unless unlocked via 7 consecutive logo clicks
+  if (!verifyGateToken(gateToken)) {
+    notFound();
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="mb-8">
