@@ -115,7 +115,11 @@ export async function POST(req: NextRequest) {
       );
 
       if (error) {
-        return NextResponse.json({ error: `Supabase error: ${error.message}` }, { status: 500 });
+        const host = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "(empty)";
+        return NextResponse.json(
+          { error: `Supabase error (${host}): ${error.message}` },
+          { status: 500 }
+        );
       }
       if (payload.targetSite === "site2_main" && payload.status === "published") {
         revalidatePath("/");
