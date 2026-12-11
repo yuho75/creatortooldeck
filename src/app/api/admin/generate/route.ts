@@ -1,0 +1,151 @@
+import { NextRequest, NextResponse } from "next/server";
+import { verifyAdminRequest } from "@/lib/adminAuth";
+import { buildVerifiedSimulationMarkdown } from "@/lib/calculators";
+
+interface GeneratePayload {
+  targetSite: "site2_main" | "site1_blogger";
+  keyword: string;
+  relatedToolSlug?: string;
+  handsOnNotes?: string;
+}
+
+export async function POST(req: NextRequest) {
+  const auth = verifyAdminRequest(req);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.reason }, { status: 401 });
+  }
+
+  const body = (await req.json()) as GeneratePayload;
+  const { targetSite, keyword, relatedToolSlug = "", handsOnNotes = "" } = body;
+
+  if (!keyword || !keyword.trim()) {
+    return NextResponse.json({ error: "Keyword / Topic is required." }, { status: 400 });
+  }
+
+  const simulationData =
+    targetSite === "site2_main" && relatedToolSlug
+      ? buildVerifiedSimulationMarkdown(relatedToolSlug)
+      : "";
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  // Fallback structured preview when GEMINI_API_KEY is not yet configured in .env.local
+  if (!geminiKey) {
+    const slug = keyword
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-") || `guide-${Date.now()}`;
+
+    const demoHtml =
+      targetSite === "site2_main"
+        ? `<p><em>[Demo Preview — Add GEMINI_API_KEY to .env.local to generate full AI drafts automatically]</em></p>
+<h2>Verified Simulation Data for: ${keyword}</h2>
+<pre>${simulationData || "Tool benchmark output will be injected here automatically."}</pre>
+<h2>Practical Action Steps</h2>
+<p>${handsOnNotes || "Add 2–3 lines of hands-on observations before clicking Publish to maximize Google E-E-A-T."}</p>`
+        : `<p><em>[데모 미리보기 — .env.local에 GEMINI_API_KEY를 입력하면 실제 AI 초안이 자동 생성됩니다]</em></p>
+<h2>${keyword} 실전 비교 및 핵심 정리</h2>
+<p>단순 개념 설명이 아닌, 실제 사용·비용·오류 해결 관점에서 정리한 실전 가이드입니다.</p>
+<h3>직접 테스트한 메모</h3>
+<p>${handsOnNotes || "여기에 본인의 실제 경험·스크린샷 설명 2~3줄을 넣으면 구글 AI 개요를 이기는 고품질 글이 됩니다."}</p>`;
+
+    return NextResponse.json({
+      mode: "demo",
+      draft: {
+        title:
+          targetSite === "site2_main"
+            ? `${keyword}: 2026 Data-Backed Breakdown & Calculator Guide`
+            : `${keyword} 실전 비교·세팅 완벽 가이드 (2026)`,
+        slug,
+        excerpt: `Actionable breakdown for ${keyword} backed by real simulations and practical steps.`,
+        category: targetSite === "site2_main" ? "Guides" : "AI 자동화",
+        tags: targetSite === "site2_main" ? ["calculator", "guide", "2026"] : ["AI툴", "자동화", "비교"],
+        contentHtml: demoHtml,
+        verifiedSimulation: simulationData,
+      },
+    });
+  }
+
+  const systemPrompt =
+    targetSite === "site2_main"
+      ? `You are a senior US B2B/creator-economy editor writing high-intent, AI-Overview-proof English guides for a web calculator site.
+Rules:
+- NEVER write generic fluff or robotic intros ("In today's fast-paced digital world...").
+- Use the EXACT verified numbers provided in VERIFIED_SIMULATION without altering them.
+- Return STRICT JSON only with keys: title, slug (lowercase kebab-case English), excerpt (under 155 chars), category, tags (array of 3-5 strings), contentHtml (clean semantic HTML using <p>, <h2>, <h3>, <ul>, <table>, <strong> — no <h1>, no markdown fences).
+- Include a concise FAQ section at the end.`
+      : `당신은 한국 실무자·1인 사업자를 위한 IT/AI 툴·웹 자동화 전문 에디터입니다 (타깃: yuho75.blogspot.com).
+규칙:
+- 뻔한 AI 서론("오늘날 급변하는 AI 시대에...") 절대 금지.
+- 검색자의 실행·구매 직전(Bottom-of-Funnel) 의도를 해결하는 비교표, 단계별 설정법, 실제 주의사항, 비용 계산을 중심으로 작성.
+- 사용자가 제공한 실전 메모(HANDS_ON_NOTES)를 자연스럽게 본문에 녹여 E-E-A-T(직접 경험)를 강화.
+- 반드시 순수 JSON만 반환: title, slug (영문 소문자 kebab-case 퍼머링크), excerpt (150자 이내), category, tags (3~5개 배열), contentHtml (깔끔한 HTML: <p>, <h2>, <h3>, <ul>, <table>, <strong> 사용, <h1> 금지).`;
+
+  const userPrompt = `TARGET_KEYWORD: ${keyword}
+RELATED_TOOL_SLUG: ${relatedToolSlug || "none"}
+VERIFIED_SIMULATION:
+${simulationData || "N/A"}
+
+HANDS_ON_NOTES:
+${handsOnNotes || "None provided"}`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        geminiKey
+      )}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.5,
+          },
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return NextResponse.json(
+        { error: `Gemini API error (${res.status}): ${errText.slice(0, 300)}` },
+        { status: 502 }
+      );
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const parsed = JSON.parse(rawText);
+
+    return NextResponse.json({
+      mode: "live",
+      draft: {
+        title: parsed.title || keyword,
+        slug:
+          parsed.slug ||
+          keyword
+            .toLowerCase()
+            .replace(/[^a-z0-9\s-]/g, "")
+            .replace(/\s+/g, "-"),
+        excerpt: parsed.excerpt || "",
+        category: parsed.category || (targetSite === "site2_main" ? "Guides" : "AI 자동화"),
+        tags: Array.isArray(parsed.tags) ? parsed.tags : [],
+        contentHtml: parsed.contentHtml || "<p>Generated content empty.</p>",
+        verifiedSimulation: simulationData,
+      },
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to generate draft." },
+      { status: 500 }
+    );
+  }
+}
