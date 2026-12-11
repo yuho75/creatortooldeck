@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
 
   const simulationData =
     targetSite === "site2_main" && relatedToolSlug
-      ? buildVerifiedSimulationMarkdown(relatedToolSlug)
+      ? buildVerifiedSimulationMarkdown(relatedToolSlug, keyword)
       : "";
 
   const geminiKey = process.env.GEMINI_API_KEY;
@@ -72,15 +72,21 @@ export async function POST(req: NextRequest) {
       ? `You are a senior US B2B/creator-economy editor writing high-intent, AI-Overview-proof English guides for a web calculator site.
 Rules:
 - NEVER write generic fluff or robotic intros ("In today's fast-paced digital world...").
-- Use the EXACT verified numbers provided in VERIFIED_SIMULATION without altering them.
-- Return STRICT JSON only with keys: title, slug (lowercase kebab-case English), excerpt (under 155 chars), category, tags (array of 3-5 strings), contentHtml (clean semantic HTML using <p>, <h2>, <h3>, <ul>, <table>, <strong> — no <h1>, no markdown fences).
-- Include a concise FAQ section at the end.`
+- Use the EXACT verified numbers provided in VERIFIED_SIMULATION without altering them, and make sure the title, excerpt, and body numbers are 100% consistent with each other.
+- Return STRICT JSON only with keys:
+  - title (crisp US editorial title)
+  - slug (lowercase kebab-case English)
+  - excerpt (under 155 chars)
+  - category
+  - tags (array of 3-5 strings)
+  - contentHtml (clean semantic HTML using <p>, <h2>, <h3>, <ul>, <table>, <strong> — no <h1>, no markdown fences, include a concise FAQ section at the end)
+  - koreanSummary (array of 3 concise Korean bullet strings for the Korean site owner to review in 30 seconds: ① 글 핵심 내용 요약, ② 사용된 주요 금액/수치 검증 결과, ③ 발행 전 체크 포인트 또는 통과 여부).`
       : `당신은 한국 실무자·1인 사업자를 위한 IT/AI 툴·웹 자동화 전문 에디터입니다 (타깃: yuho75.blogspot.com).
 규칙:
 - 뻔한 AI 서론("오늘날 급변하는 AI 시대에...") 절대 금지.
 - 검색자의 실행·구매 직전(Bottom-of-Funnel) 의도를 해결하는 비교표, 단계별 설정법, 실제 주의사항, 비용 계산을 중심으로 작성.
 - 사용자가 제공한 실전 메모(HANDS_ON_NOTES)를 자연스럽게 본문에 녹여 E-E-A-T(직접 경험)를 강화.
-- 반드시 순수 JSON만 반환: title, slug (영문 소문자 kebab-case 퍼머링크), excerpt (150자 이내), category, tags (3~5개 배열), contentHtml (깔끔한 HTML: <p>, <h2>, <h3>, <ul>, <table>, <strong> 사용, <h1> 금지).`;
+- 반드시 순수 JSON만 반환: title, slug (영문 소문자 kebab-case 퍼머링크), excerpt (150자 이내), category, tags (3~5개 배열), contentHtml (깔끔한 HTML: <p>, <h2>, <h3>, <ul>, <table>, <strong> 사용, <h1> 금지), koreanSummary (3줄 검수 요약 배열).`;
 
   const userPrompt = `TARGET_KEYWORD: ${keyword}
 RELATED_TOOL_SLUG: ${relatedToolSlug || "none"}
@@ -140,6 +146,7 @@ ${handsOnNotes || "None provided"}`;
         tags: Array.isArray(parsed.tags) ? parsed.tags : [],
         contentHtml: parsed.contentHtml || "<p>Generated content empty.</p>",
         verifiedSimulation: simulationData,
+        koreanSummary: Array.isArray(parsed.koreanSummary) ? parsed.koreanSummary : [],
       },
     });
   } catch (err) {

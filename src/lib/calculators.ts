@@ -306,10 +306,19 @@ export function calculateAiApiCosts(input: AiCostInput): AiModelCostRow[] {
 
 /**
  * Generates deterministic Markdown simulation tables from our TypeScript calculators
- * so the /admin AI draft engine injects 100% exact figures into blog drafts.
+ * dynamically matched to numbers mentioned in the target keyword (e.g. "$50", "$25", "$75,000", "5,000")
+ * so the /admin AI draft engine NEVER produces mismatched title vs table numbers.
  */
-export function buildVerifiedSimulationMarkdown(toolSlug: string): string {
+export function buildVerifiedSimulationMarkdown(toolSlug: string, keyword = ""): string {
   if (toolSlug === "ecommerce-margin-calculator") {
+    const priceMatch = keyword.match(/\$\s*(\d+(?:\.\d+)?)/);
+    const sellingPrice = priceMatch ? Math.max(5, Number(priceMatch[1])) : 35;
+    const shippingCharged = 5;
+    const productCost = Number((sellingPrice * 0.3).toFixed(2));
+    const shippingCost = 4.5;
+    const adMatch = keyword.match(/\$(\d+(?:\.\d+)?)\s*ad/i);
+    const adCostPerOrder = adMatch ? Number(adMatch[1]) : Number((sellingPrice * 0.12).toFixed(2));
+
     const scenarios: EcommercePlatformKey[] = [
       "shopify_basic",
       "etsy_us",
@@ -319,17 +328,21 @@ export function buildVerifiedSimulationMarkdown(toolSlug: string): string {
     const rows = scenarios.map((platform) => {
       const r = calculateEcommerceMargin({
         platform,
-        sellingPrice: 35,
-        shippingCharged: 5,
-        productCost: 11,
-        shippingCost: 4.5,
-        adCostPerOrder: 4,
+        sellingPrice,
+        shippingCharged,
+        productCost,
+        shippingCost,
+        adCostPerOrder,
         fulfillmentFee: ECOMMERCE_PLATFORMS[platform].defaultFulfillmentFee,
       });
       return `| ${ECOMMERCE_PLATFORMS[platform].label} | $${r.grossRevenue.toFixed(2)} | $${r.platformFees.toFixed(2)} | $${r.netProfit.toFixed(2)} | ${r.profitMarginPct.toFixed(1)}% | ${r.breakEvenRoas.toFixed(2)}x |`;
     });
     return [
-      "Verified Simulation ($35 item + $5 shipping, $11 COGS, $4.50 shipping cost, $4 ad spend):",
+      `Verified Simulation ($${sellingPrice} item + $${shippingCharged} buyer shipping = $${(
+        sellingPrice + shippingCharged
+      ).toFixed(2)} gross order, $${productCost} COGS, $${shippingCost.toFixed(
+        2
+      )} shipping cost, $${adCostPerOrder} ad spend):`,
       "| Platform | Gross Revenue | Platform Fees | Net Profit | Net Margin | Break-Even ROAS |",
       "| --- | ---: | ---: | ---: | ---: | ---: |",
       ...rows,
@@ -337,7 +350,14 @@ export function buildVerifiedSimulationMarkdown(toolSlug: string): string {
   }
 
   if (toolSlug === "freelance-rate-calculator") {
-    const incomes = [60000, 85000, 110000, 150000];
+    const incomeMatch = keyword.match(/\$\s*(\d{2,3}),?(\d{3})/);
+    const extracted = incomeMatch ? Number(`${incomeMatch[1]}${incomeMatch[2]}`) : null;
+    const baseIncomes = [60000, 85000, 110000, 150000];
+    const incomes =
+      extracted && !baseIncomes.includes(extracted)
+        ? [...baseIncomes.slice(0, 3), extracted].sort((a, b) => a - b)
+        : baseIncomes;
+
     const rows = incomes.map((income) => {
       const r = calculateFreelanceRate({
         targetAnnualNetIncome: income,
@@ -358,17 +378,22 @@ export function buildVerifiedSimulationMarkdown(toolSlug: string): string {
   }
 
   if (toolSlug === "ai-api-cost-calculator") {
+    const reqMatch = keyword.match(/(\d{1,3}),?(\d{3})\s*(?:user|request|call)/i);
+    const requestsPerDay = reqMatch ? Number(`${reqMatch[1]}${reqMatch[2]}`) : 1000;
+    const cacheMatch = keyword.match(/(\d{1,2})%\s*cache/i);
+    const cacheHitRatePct = cacheMatch ? Number(cacheMatch[1]) : 25;
+
     const rows = calculateAiApiCosts({
-      requestsPerDay: 1000,
+      requestsPerDay,
       avgInputTokens: 1500,
       avgOutputTokens: 600,
-      cacheHitRatePct: 20,
+      cacheHitRatePct,
     }).map(
       (r) =>
         `| ${r.model.name} (${r.model.provider}) | $${r.model.inputPer1M.toFixed(2)} | $${r.model.outputPer1M.toFixed(2)} | $${r.monthlyCost.toFixed(2)} | $${r.annualCost.toFixed(0)} |`
     );
     return [
-      "Verified Simulation (1,000 requests/day, 1,500 input tokens, 600 output tokens, 20% cache hit):",
+      `Verified Simulation (${requestsPerDay.toLocaleString()} requests/day, 1,500 input tokens, 600 output tokens, ${cacheHitRatePct}% cache hit):`,
       "| Model | Input / 1M | Output / 1M | Monthly Cost | Annual Cost |",
       "| --- | ---: | ---: | ---: | ---: |",
       ...rows,

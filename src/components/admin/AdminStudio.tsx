@@ -63,6 +63,10 @@ export function AdminStudio() {
   const [tagsText, setTagsText] = useState("");
   const [contentHtml, setContentHtml] = useState("");
   const [verifiedSim, setVerifiedSim] = useState("");
+  const [koreanSummary, setKoreanSummary] = useState<string[]>([]);
+  const [editorTab, setEditorTab] = useState<"preview" | "html">("preview");
+  const [polishInstruction, setPolishInstruction] = useState("");
+  const [loadingPolish, setLoadingPolish] = useState(false);
   const [editingSlugNotice, setEditingSlugNotice] = useState<string | null>(null);
 
   // Stored posts manager state
@@ -130,6 +134,8 @@ export function AdminStudio() {
     setTagsText("");
     setContentHtml("");
     setVerifiedSim("");
+    setKoreanSummary([]);
+    setPolishInstruction("");
     setEditingSlugNotice(null);
     setFeedback(null);
   }
@@ -230,6 +236,8 @@ export function AdminStudio() {
       setTagsText((d.tags || []).join(", "));
       setContentHtml(d.contentHtml || "");
       setVerifiedSim(d.verifiedSimulation || "");
+      setKoreanSummary(Array.isArray(d.koreanSummary) ? d.koreanSummary : []);
+      setEditorTab("preview");
       setFeedback({
         type: "ok",
         msg:
@@ -241,6 +249,46 @@ export function AdminStudio() {
       setFeedback({ type: "err", msg: "Network error while generating draft." });
     } finally {
       setLoadingGen(false);
+    }
+  }
+
+  async function handlePolishDraft() {
+    if (!title || !contentHtml) return;
+    setFeedback(null);
+    setLoadingPolish(true);
+    try {
+      const res = await fetch("/api/admin/polish", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": password,
+        },
+        body: JSON.stringify({
+          targetSite,
+          title,
+          excerpt,
+          contentHtml,
+          koreanInstruction: polishInstruction,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "err", msg: data.error || "AI 검수 실패" });
+        return;
+      }
+      setTitle(data.polished.title);
+      setExcerpt(data.polished.excerpt);
+      setContentHtml(data.polished.contentHtml);
+      setKoreanSummary(data.polished.koreanSummary || []);
+      setPolishInstruction("");
+      setFeedback({
+        type: "ok",
+        msg: "AI 편집장 자동 검수 & 원어민 교정 완료! 위 한국어 검수 리포트를 확인하고 발행하세요.",
+      });
+    } catch {
+      setFeedback({ type: "err", msg: "네트워크 오류가 발생했습니다." });
+    } finally {
+      setLoadingPolish(false);
     }
   }
 
@@ -579,16 +627,86 @@ export function AdminStudio() {
             />
           </div>
 
+          {koreanSummary.length > 0 ? (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs text-indigo-950">
+              <p className="font-bold text-indigo-800">🇰🇷 한국어 30초 자동 검수 리포트</p>
+              <ul className="mt-2 list-disc space-y-1 pl-4 leading-5">
+                {koreanSummary.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           <div>
-            <label className="text-xs font-semibold text-slate-700">
-              HTML Content (검수·수정 가능)
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-700">
+                본문 확인 ({editorTab === "preview" ? "실제 화면 미리보기" : "HTML 코드 직접 수정"})
+              </label>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setEditorTab("preview")}
+                  className={`rounded-md px-2.5 py-1 ${
+                    editorTab === "preview" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"
+                  }`}
+                >
+                  화면 미리보기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorTab("html")}
+                  className={`rounded-md px-2.5 py-1 ${
+                    editorTab === "html" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"
+                  }`}
+                >
+                  HTML 코드
+                </button>
+              </div>
+            </div>
+
+            {editorTab === "preview" ? (
+              <div
+                className="mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-xs leading-6 text-slate-800 [&_h2]:mt-4 [&_h2]:text-sm [&_h2]:font-bold [&_h2]:text-slate-900 [&_h3]:mt-3 [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_table]:my-3 [&_table]:w-full [&_table]:border [&_table]:border-slate-200 [&_thead]:bg-slate-100 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border-t [&_td]:border-slate-200 [&_td]:px-2.5 [&_td]:py-1.5"
+                dangerouslySetInnerHTML={{
+                  __html:
+                    contentHtml ||
+                    "<p class='text-slate-400'>왼쪽에서 [AI SEO 초안 자동 생성]을 누르면 여기에 실제 글 미리보기가 표시됩니다.</p>",
+                }}
+              />
+            ) : (
+              <textarea
+                rows={11}
+                value={contentHtml}
+                onChange={(e) => setContentHtml(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 p-3 font-mono text-xs leading-5"
+              />
+            )}
+          </div>
+
+          {/* 1-Click Korean Instruction AI Editor Polish */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <label className="text-[11px] font-bold text-slate-700">
+              영어 직접 수정이 어렵다면? → 한국어로 수정 지시 (비워두고 누르면 자동 원어민 교정·수치 검증)
             </label>
-            <textarea
-              rows={11}
-              value={contentHtml}
-              onChange={(e) => setContentHtml(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 p-3 font-mono text-xs leading-5"
-            />
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={polishInstruction}
+                onChange={(e) => setPolishInstruction(e.target.value)}
+                placeholder="예: 제목이랑 표 숫자 일치시켜줘 / 실전 팁 2개 더 추가해줘 (빈칸=자동 교정)"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              />
+              <button
+                type="button"
+                disabled={loadingPolish || !contentHtml}
+                onClick={handlePolishDraft}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {loadingPolish ? "교정 중..." : "AI 편집장 1클릭 교정"}
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-3">
