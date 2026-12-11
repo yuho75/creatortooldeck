@@ -34,7 +34,8 @@ Editor's instruction (written in Korean):
 Check and fix ALL of the following:
 1. Consistency between Title, Excerpt, and all numbers/tables inside Content HTML (fix any contradictions immediately).
 2. Remove generic AI clichés and make the tone crisp, human, practical, and trustworthy.
-3. Preserve valid semantic HTML (<p>, <h2>, <h3>, <ul>, <table>, <strong>) without <h1> or markdown fences.
+3. Preserve or deepen substance to maintain a thorough, high-value guide (for English Site 2, keep 1,200–1,600 words with concrete scenarios & FAQs; do NOT shorten or summarize away details).
+4. Preserve valid semantic HTML (<p>, <h2>, <h3>, <ul>, <ol>, <table>, <strong>) without <h1> or markdown fences.
 
 Return STRICT JSON with keys:
 - title
@@ -60,6 +61,7 @@ ${body.contentHtml}`;
           generationConfig: {
             responseMimeType: "application/json",
             temperature: 0.35,
+            maxOutputTokens: 8192,
           },
         }),
       }

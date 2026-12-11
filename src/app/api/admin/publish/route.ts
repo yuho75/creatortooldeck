@@ -15,6 +15,7 @@ interface PublishPayload {
   relatedToolSlug?: string;
   contentHtml: string;
   coverImageUrl?: string;
+  readingTime?: string;
 }
 
 async function publishToBloggerApi(payload: PublishPayload): Promise<{ id: string; url: string }> {
@@ -126,6 +127,7 @@ export async function POST(req: NextRequest) {
           related_tool_slug: payload.relatedToolSlug || null,
           content_html: payload.contentHtml,
           cover_image_url: payload.coverImageUrl || null,
+          reading_time: payload.readingTime || "6 min read",
           status: payload.status,
           blogger_post_id: bloggerResult?.id || null,
           published_at: effectivePublishedAt,

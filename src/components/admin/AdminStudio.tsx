@@ -58,6 +58,52 @@ function formatKstShort(isoStr: string): string {
   return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function getContentLengthStats(html: string, targetSite: "site2_main" | "site1_blogger") {
+  const plain = html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!plain) {
+    return { countLabel: "0", readingTime: "1 min read", level: "empty" as const, badge: "" };
+  }
+
+  if (targetSite === "site2_main") {
+    const words = plain.split(" ").filter(Boolean).length;
+    const mins = Math.max(3, Math.round(words / 210));
+    const level = words >= 1150 ? ("optimal" as const) : words >= 750 ? ("good" as const) : ("short" as const);
+    const badge =
+      level === "optimal"
+        ? "애드센스·SEO 최적"
+        : level === "good"
+          ? "양호"
+          : "보강 권장";
+    return {
+      countLabel: `${words.toLocaleString()} words (${mins}분 분량)`,
+      readingTime: `${mins} min read`,
+      level,
+      badge,
+    };
+  }
+
+  const chars = plain.length;
+  const mins = Math.max(3, Math.round(chars / 500));
+  const level = chars >= 2400 ? ("optimal" as const) : chars >= 1500 ? ("good" as const) : ("short" as const);
+  const badge =
+    level === "optimal"
+      ? "애드센스·SEO 최적"
+      : level === "good"
+        ? "양호"
+        : "보강 권장";
+  return {
+    countLabel: `${chars.toLocaleString()}자 (${mins}분 분량)`,
+    readingTime: `${mins} min read`,
+    level,
+    badge,
+  };
+}
+
 export function AdminStudio() {
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -348,6 +394,7 @@ export function AdminStudio() {
             .filter(Boolean),
           relatedToolSlug: targetSite === "site2_main" ? relatedToolSlug : undefined,
           contentHtml,
+          readingTime: getContentLengthStats(contentHtml, targetSite).readingTime,
         }),
       });
       const data = await res.json();
@@ -412,6 +459,7 @@ export function AdminStudio() {
 
   const filteredPosts =
     siteFilter === "all" ? posts : posts.filter((p) => p.target_site === siteFilter);
+  const lengthStats = getContentLengthStats(contentHtml, targetSite);
 
   return (
     <div className="space-y-8">
@@ -674,10 +722,25 @@ export function AdminStudio() {
           ) : null}
 
           <div>
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">
-                본문 확인 ({editorTab === "preview" ? "실제 화면 미리보기" : "HTML 코드 직접 수정"})
-              </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="text-xs font-semibold text-slate-700">
+                  본문 확인 ({editorTab === "preview" ? "실제 화면 미리보기" : "HTML 코드 직접 수정"})
+                </label>
+                {lengthStats.level !== "empty" ? (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      lengthStats.level === "optimal"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : lengthStats.level === "good"
+                          ? "bg-indigo-100 text-indigo-800"
+                          : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {lengthStats.countLabel} &middot; {lengthStats.badge}
+                  </span>
+                ) : null}
+              </div>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
