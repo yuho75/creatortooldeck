@@ -75,7 +75,9 @@ export function ArticleCover({
   return (
     <div
       className={`relative flex w-full flex-col justify-between overflow-hidden bg-gradient-to-br ${theme.bg} text-white ${
-        compact ? "aspect-[16/9] p-5" : "rounded-2xl border border-slate-200 p-6 sm:p-10 shadow-sm"
+        compact
+          ? "aspect-[2/1] p-4"
+          : "rounded-2xl border border-slate-200 p-6 sm:p-10 shadow-sm"
       }`}
     >
       {/* Subtle decorative glow */}
@@ -104,10 +106,10 @@ export function ArticleCover({
         </span>
       </div>
 
-      <div className={`relative ${compact ? "my-3" : "my-7 max-w-2xl"}`}>
+      <div className={`relative ${compact ? "my-2" : "my-7 max-w-2xl"}`}>
         <p
           className={`font-extrabold leading-snug tracking-tight text-white ${
-            compact ? "line-clamp-2 text-base sm:text-lg" : "text-xl sm:text-3xl"
+            compact ? "line-clamp-2 text-sm" : "text-xl sm:text-3xl"
           }`}
         >
           {title}
@@ -120,11 +122,11 @@ export function ArticleCover({
       </div>
 
       <div
-        className={`relative flex items-center justify-between border-t border-white/15 pt-2.5 text-white/75 ${
+        className={`relative flex items-center justify-between border-t border-white/15 pt-2 text-white/75 ${
           compact ? "text-[10px]" : "pt-4 text-xs"
         }`}
       >
-        <span>{siteConfig.url.replace(/^https?:\/\//, "")}</span>
+        <span>{siteConfig.url.replace(/^https?:\/\/(www\.)?/, "")}</span>
         <span className={`font-bold ${theme.accentText}`}>
           {readingTime} &middot; 2026 Data
         </span>
