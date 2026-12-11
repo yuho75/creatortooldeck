@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
@@ -115,6 +116,11 @@ export async function POST(req: NextRequest) {
 
       if (error) {
         return NextResponse.json({ error: `Supabase error: ${error.message}` }, { status: 500 });
+      }
+      if (payload.targetSite === "site2_main" && payload.status === "published") {
+        revalidatePath("/");
+        revalidatePath("/blog");
+        revalidatePath(`/blog/${payload.slug}`);
       }
     } else if (payload.targetSite === "site2_main") {
       return NextResponse.json(

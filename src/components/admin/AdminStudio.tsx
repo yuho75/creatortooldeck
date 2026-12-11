@@ -35,7 +35,11 @@ export function AdminStudio() {
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "ok" | "err";
+    msg: string;
+    linkUrl?: string;
+  } | null>(null);
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -133,7 +137,11 @@ export function AdminStudio() {
       const urlInfo = data.bloggerUrl || data.site2Url || "";
       setFeedback({
         type: "ok",
-        msg: `성공적으로 처리되었습니다 (${publishStatus}). ${urlInfo ? `URL: ${urlInfo}` : ""}`,
+        msg:
+          publishStatus === "published"
+            ? "발행 완료! 지금 바로 라이브 페이지에서 확인하실 수 있습니다."
+            : "임시저장(Draft) 완료!",
+        linkUrl: urlInfo || undefined,
       });
     } catch {
       setFeedback({ type: "err", msg: "Network error while publishing." });
@@ -425,6 +433,28 @@ export function AdminStudio() {
                   : "Site 1 즉시 발행 (yuho75.blogspot.com)"}
             </button>
           </div>
+
+          {feedback ? (
+            <div
+              className={`rounded-xl px-4 py-3 text-xs font-medium ${
+                feedback.type === "ok"
+                  ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                  : "bg-rose-50 text-rose-800 ring-1 ring-rose-200"
+              }`}
+            >
+              <p>{feedback.msg}</p>
+              {feedback.linkUrl ? (
+                <a
+                  href={feedback.linkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-block font-bold text-indigo-700 underline"
+                >
+                  발행된 글 바로 보러가기 ({feedback.linkUrl}) &rarr;
+                </a>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
