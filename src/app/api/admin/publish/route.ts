@@ -5,7 +5,8 @@ import { getSupabaseServerClient } from "@/lib/supabase";
 
 interface PublishPayload {
   targetSite: "site2_main" | "site1_blogger";
-  status: "draft" | "published";
+  status: "draft" | "scheduled" | "published";
+  scheduledAt?: string;
   title: string;
   slug: string;
   excerpt: string;
@@ -47,8 +48,18 @@ async function publishToBloggerApi(payload: PublishPayload): Promise<{ id: strin
 
   const tokenData = (await tokenRes.json()) as { access_token: string };
 
-  // 2. Publish (or create Draft) via Google Blogger API v3
+  // 2. Publish, Schedule, or create Draft via Google Blogger API v3
   const isDraft = payload.status === "draft";
+  const bloggerBody: Record<string, unknown> = {
+    kind: "blogger#post",
+    title: payload.title,
+    content: payload.contentHtml,
+    labels: payload.tags.length > 0 ? payload.tags : [payload.category],
+  };
+  if (payload.status === "scheduled" && payload.scheduledAt) {
+    bloggerBody.published = new Date(payload.scheduledAt).toISOString();
+  }
+
   const postRes = await fetch(
     `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts?isDraft=${isDraft}`,
     {
@@ -57,12 +68,7 @@ async function publishToBloggerApi(payload: PublishPayload): Promise<{ id: strin
         Authorization: `Bearer ${tokenData.access_token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        kind: "blogger#post",
-        title: payload.title,
-        content: payload.contentHtml,
-        labels: payload.tags.length > 0 ? payload.tags : [payload.category],
-      }),
+      body: JSON.stringify(bloggerBody),
     }
   );
 
@@ -86,7 +92,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Title and HTML content are required." }, { status: 400 });
   }
 
+  if (payload.status === "scheduled") {
+    const parsedDate = payload.scheduledAt ? new Date(payload.scheduledAt) : null;
+    if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
+      return NextResponse.json(
+        { error: "예약 발행 날짜와 시간을 올바르게 선택해 주세요." },
+        { status: 400 }
+      );
+    }
+  }
+
   let bloggerResult: { id: string; url: string } | null = null;
+  const effectivePublishedAt =
+    payload.status === "scheduled" && payload.scheduledAt
+      ? new Date(payload.scheduledAt).toISOString()
+      : new Date().toISOString();
 
   try {
     if (payload.targetSite === "site1_blogger") {
@@ -108,7 +128,7 @@ export async function POST(req: NextRequest) {
           cover_image_url: payload.coverImageUrl || null,
           status: payload.status,
           blogger_post_id: bloggerResult?.id || null,
-          published_at: new Date().toISOString(),
+          published_at: effectivePublishedAt,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "slug" }
@@ -121,7 +141,7 @@ export async function POST(req: NextRequest) {
           { status: 500 }
         );
       }
-      if (payload.targetSite === "site2_main" && payload.status === "published") {
+      if (payload.targetSite === "site2_main") {
         revalidatePath("/");
         revalidatePath("/blog");
         revalidatePath(`/blog/${payload.slug}`);

@@ -115,11 +115,13 @@ export async function getAllPosts(): Promise<BlogPost[]> {
   if (!supabase) return STARTER_POSTS;
 
   try {
+    const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from("blog_posts")
       .select("id, slug, title, excerpt, category, related_tool_slug, published_at, reading_time, content_html, cover_image_url")
       .eq("target_site", "site2_main")
-      .eq("status", "published")
+      .in("status", ["published", "scheduled"])
+      .lte("published_at", nowIso)
       .order("published_at", { ascending: false });
 
     if (error || !data) {

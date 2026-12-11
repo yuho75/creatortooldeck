@@ -45,13 +45,15 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "id and status are required." }, { status: 400 });
   }
 
-  const { error } = await supabase
-    .from("blog_posts")
-    .update({
-      status: body.status,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", body.id);
+  const updateData: Record<string, string> = {
+    status: body.status,
+    updated_at: new Date().toISOString(),
+  };
+  if (body.status === "published") {
+    updateData.published_at = new Date().toISOString();
+  }
+
+  const { error } = await supabase.from("blog_posts").update(updateData).eq("id", body.id);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

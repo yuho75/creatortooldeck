@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CalendarClock,
   CheckCircle2,
   ExternalLink,
   FilePlus2,
@@ -42,6 +43,21 @@ interface StoredPost {
   updated_at: string;
 }
 
+function getPresetLocalDatetime(daysFromNow: number, hour = 9): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  d.setHours(hour, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatKstShort(isoStr: string): string {
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return isoStr.slice(0, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function AdminStudio() {
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -67,6 +83,7 @@ export function AdminStudio() {
   const [editorTab, setEditorTab] = useState<"preview" | "html">("preview");
   const [polishInstruction, setPolishInstruction] = useState("");
   const [loadingPolish, setLoadingPolish] = useState(false);
+  const [scheduledLocal, setScheduledLocal] = useState<string>(() => getPresetLocalDatetime(1, 9));
   const [editingSlugNotice, setEditingSlugNotice] = useState<string | null>(null);
 
   // Stored posts manager state
@@ -150,6 +167,15 @@ export function AdminStudio() {
     setContentHtml(post.content_html || "");
     if (post.related_tool_slug) {
       setRelatedToolSlug(post.related_tool_slug);
+    }
+    if (post.status === "scheduled" && post.published_at) {
+      const d = new Date(post.published_at);
+      if (!Number.isNaN(d.getTime())) {
+        const pad = (n: number) => String(n).padStart(2, "0");
+        setScheduledLocal(
+          `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+        );
+      }
     }
     setEditingSlugNotice(post.slug);
     setFeedback({
@@ -292,10 +318,16 @@ export function AdminStudio() {
     }
   }
 
-  async function handlePublish(publishStatus: "draft" | "published") {
+  async function handlePublish(publishStatus: "draft" | "scheduled" | "published") {
     setFeedback(null);
+    if (publishStatus === "scheduled" && !scheduledLocal) {
+      setFeedback({ type: "err", msg: "예약 발행 날짜와 시간을 선택해 주세요." });
+      return;
+    }
     setLoadingPub(true);
     try {
+      const scheduledIso =
+        publishStatus === "scheduled" ? new Date(scheduledLocal).toISOString() : undefined;
       const res = await fetch("/api/admin/publish", {
         method: "POST",
         headers: {
@@ -305,6 +337,7 @@ export function AdminStudio() {
         body: JSON.stringify({
           targetSite,
           status: publishStatus,
+          scheduledAt: scheduledIso,
           title,
           slug,
           excerpt,
@@ -328,8 +361,10 @@ export function AdminStudio() {
         msg:
           publishStatus === "published"
             ? "발행 완료! 지금 바로 라이브 페이지에서 확인하실 수 있습니다."
-            : "임시저장(Draft) 완료!",
-        linkUrl: urlInfo || undefined,
+            : publishStatus === "scheduled"
+              ? `예약 발행 등록 완료! (${scheduledLocal.replace("T", " ")}에 자동 공개됩니다)`
+              : "임시저장(Draft) 완료!",
+        linkUrl: publishStatus === "published" && urlInfo ? urlInfo : undefined,
       });
       await fetchPosts(password);
     } catch {
@@ -709,6 +744,50 @@ export function AdminStudio() {
             </div>
           </div>
 
+          {/* Scheduled Publish Picker */}
+          <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950">
+                <CalendarClock className="h-4 w-4 text-indigo-600" />
+                예약 발행 일시 설정 (선택)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: "내일 09시", days: 1 },
+                  { label: "2일 뒤 09시", days: 2 },
+                  { label: "3일 뒤 09시", days: 3 },
+                  { label: "5일 뒤 09시", days: 5 },
+                ].map((preset) => (
+                  <button
+                    key={preset.days}
+                    type="button"
+                    onClick={() => setScheduledLocal(getPresetLocalDatetime(preset.days, 9))}
+                    className="rounded-md border border-indigo-200 bg-white px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+              <input
+                type="datetime-local"
+                value={scheduledLocal}
+                onChange={(e) => setScheduledLocal(e.target.value)}
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+              />
+              <button
+                type="button"
+                disabled={loadingPub || !title || !contentHtml}
+                onClick={() => handlePublish("scheduled")}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+                {loadingPub ? "처리 중..." : "이 시간으로 예약 발행"}
+              </button>
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
@@ -728,7 +807,7 @@ export function AdminStudio() {
               {loadingPub
                 ? "발행 중..."
                 : editingSlugNotice
-                  ? "수정 내용 저장 & 발행"
+                  ? "수정 내용 즉시 발행"
                   : targetSite === "site2_main"
                     ? "Site 2 즉시 발행 (Supabase)"
                     : "Site 1 즉시 발행 (yuho75.blogspot.com)"}
@@ -826,18 +905,31 @@ export function AdminStudio() {
               <tbody className="divide-y divide-slate-100 bg-white">
                 {filteredPosts.map((post) => {
                   const isBusy = busyPostId === post.id;
+                  const isFutureScheduled =
+                    post.status === "scheduled" &&
+                    new Date(post.published_at).getTime() > Date.now();
+                  const isLive =
+                    post.status === "published" ||
+                    (post.status === "scheduled" && !isFutureScheduled);
+
                   return (
                     <tr key={post.id} className="hover:bg-slate-50/60">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex flex-col gap-1">
                           <span
                             className={`inline-flex w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              post.status === "published"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-amber-100 text-amber-800"
+                              isFutureScheduled
+                                ? "bg-indigo-100 text-indigo-800"
+                                : isLive
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-amber-100 text-amber-800"
                             }`}
                           >
-                            {post.status === "published" ? "발행됨" : "임시저장"}
+                            {isFutureScheduled
+                              ? `예약 (${formatKstShort(post.published_at)})`
+                              : isLive
+                                ? "발행됨"
+                                : "임시저장"}
                           </span>
                           <span className="text-[10px] font-medium text-slate-500">
                             {post.target_site === "site2_main" ? "Site 2 (영어)" : "Site 1 (Blogger)"}
@@ -854,7 +946,7 @@ export function AdminStudio() {
                         {post.category}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-slate-500">
-                        {String(post.updated_at || post.published_at).slice(0, 10)}
+                        {formatKstShort(post.published_at || post.updated_at)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -875,11 +967,11 @@ export function AdminStudio() {
                               onClick={() => handleTogglePostStatus(post)}
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                              {post.status === "published" ? "비공개" : "공개"}
+                              {isLive ? "비공개" : "즉시발행"}
                             </button>
                           ) : null}
 
-                          {post.target_site === "site2_main" && post.status === "published" ? (
+                          {post.target_site === "site2_main" && isLive ? (
                             <a
                               href={`/blog/${post.slug}`}
                               target="_blank"

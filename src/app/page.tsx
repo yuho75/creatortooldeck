@@ -21,6 +21,8 @@ const toolIcons: Record<string, React.ReactNode> = {
   "aspect-ratio-dpi-resizer": <ImageIcon className="h-5 w-5 text-sky-600" />,
 };
 
+export const revalidate = 60;
+
 export default async function HomePage() {
   const posts = await getAllPosts();
 

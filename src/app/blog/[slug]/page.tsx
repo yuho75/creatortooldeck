@@ -6,7 +6,7 @@ import { getToolBySlug, siteConfig } from "@/config/site";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 import { AdSlot } from "@/components/AdSlot";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   const posts = await getAllPosts();

@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { mvpTools, siteConfig } from "@/config/site";
 import { getAllPosts } from "@/lib/posts";
 
+export const revalidate = 60;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllPosts();
   const now = new Date();
