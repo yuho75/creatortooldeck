@@ -122,11 +122,11 @@ export async function getAllPosts(): Promise<BlogPost[]> {
       .eq("status", "published")
       .order("published_at", { ascending: false });
 
-    if (error || !data || data.length === 0) {
+    if (error || !data) {
       return STARTER_POSTS;
     }
 
-    const dbPosts: BlogPost[] = data.map((row) => ({
+    return data.map((row) => ({
       id: String(row.id),
       slug: row.slug,
       title: row.title,
@@ -138,10 +138,6 @@ export async function getAllPosts(): Promise<BlogPost[]> {
       contentHtml: row.content_html || "",
       coverImageUrl: row.cover_image_url || undefined,
     }));
-
-    // Merge DB posts + non-duplicate starter posts
-    const dbSlugs = new Set(dbPosts.map((p) => p.slug));
-    return [...dbPosts, ...STARTER_POSTS.filter((p) => !dbSlugs.has(p.slug))];
   } catch {
     return STARTER_POSTS;
   }
