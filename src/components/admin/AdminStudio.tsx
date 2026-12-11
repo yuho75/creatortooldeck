@@ -138,7 +138,10 @@ export function AdminStudio() {
   const [siteFilter, setSiteFilter] = useState<"all" | "site2_main" | "site1_blogger">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "scheduled" | "draft">("all");
   const [sortBy, setSortBy] = useState<"pub_desc" | "pub_asc" | "updated_desc">("pub_desc");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
+  const PAGE_SIZE = 10;
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);
@@ -459,15 +462,34 @@ export function AdminStudio() {
     );
   }
 
+  const isPostFutureScheduled = (p: StoredPost) =>
+    p.status === "scheduled" && new Date(p.published_at).getTime() > Date.now();
+  const isPostLive = (p: StoredPost) =>
+    p.status === "published" || (p.status === "scheduled" && !isPostFutureScheduled(p));
+
+  const statusCounts = {
+    all: posts.length,
+    published: posts.filter(isPostLive).length,
+    scheduled: posts.filter(isPostFutureScheduled).length,
+    draft: posts.filter((p) => p.status === "draft").length,
+  };
+
   const filteredPosts = posts
     .filter((p) => (siteFilter === "all" ? true : p.target_site === siteFilter))
     .filter((p) => {
       if (statusFilter === "all") return true;
-      const isFuture = p.status === "scheduled" && new Date(p.published_at).getTime() > Date.now();
-      const isLive = p.status === "published" || (p.status === "scheduled" && !isFuture);
-      if (statusFilter === "scheduled") return isFuture;
-      if (statusFilter === "published") return isLive;
+      if (statusFilter === "scheduled") return isPostFutureScheduled(p);
+      if (statusFilter === "published") return isPostLive(p);
       return p.status === "draft";
+    })
+    .filter((p) => {
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q)
+      );
     })
     .slice()
     .sort((a, b) => {
@@ -477,6 +499,10 @@ export function AdminStudio() {
       const diff = new Date(a.published_at).getTime() - new Date(b.published_at).getTime();
       return sortBy === "pub_asc" ? diff : -diff;
     });
+
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedPosts = filteredPosts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const lengthStats = getContentLengthStats(contentHtml, targetSite);
 
   return (
@@ -921,68 +947,92 @@ export function AdminStudio() {
 
       {/* Step 3: Stored Posts Management Table */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        {/* Clean Header Row */}
+        <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               3. 누적 글 목록 관리함 ({filteredPosts.length}편)
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Supabase에 저장된 발행글·임시저장 글을 여기서 바로 수정, 공개/비공개 전환, 삭제할 수 있습니다.
+              발행·예약·임시저장 글을 상태별로 확인하고 수정·삭제합니다.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fetchPosts(password)}
+            disabled={loadingPosts}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingPosts ? "animate-spin" : ""}`} />
+            새로고침
+          </button>
+        </div>
+
+        {/* Clean Single-Strip Toolbar */}
+        <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 lg:flex-row lg:items-center">
+          <div className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1">
             {(
               [
-                ["all", "전체 상태"],
-                ["published", "발행됨"],
-                ["scheduled", "예약됨"],
-                ["draft", "임시저장"],
+                ["all", "전체", statusCounts.all],
+                ["published", "발행됨", statusCounts.published],
+                ["scheduled", "예약됨", statusCounts.scheduled],
+                ["draft", "임시저장", statusCounts.draft],
               ] as const
-            ).map(([key, label]) => (
+            ).map(([key, label, cnt]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                onClick={() => {
+                  setStatusFilter(key);
+                  setCurrentPage(1);
+                }}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   statusFilter === key
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    ? "bg-white text-indigo-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                {label}
+                {label} <span className="ml-0.5 text-[10px] opacity-75">{cnt}</span>
               </button>
             ))}
+          </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="제목·카테고리 검색..."
+              className="w-40 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:w-48"
+            />
             <select
               value={siteFilter}
-              onChange={(e) => setSiteFilter(e.target.value as "all" | "site2_main" | "site1_blogger")}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+              onChange={(e) => {
+                setSiteFilter(e.target.value as "all" | "site2_main" | "site1_blogger");
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="all">전체 사이트</option>
               <option value="site2_main">Site 2 (영어)</option>
               <option value="site1_blogger">Site 1 (구글블로그)</option>
             </select>
-
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "pub_desc" | "pub_asc" | "updated_desc")}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+              onChange={(e) => {
+                setSortBy(e.target.value as "pub_desc" | "pub_asc" | "updated_desc");
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="pub_desc">발행·예약 최신순</option>
               <option value="pub_asc">발행·예약 빠른순</option>
               <option value="updated_desc">최근 수정순</option>
             </select>
-
-            <button
-              type="button"
-              onClick={() => fetchPosts(password)}
-              disabled={loadingPosts}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingPosts ? "animate-spin" : ""}`} />
-              새로고침
-            </button>
           </div>
         </div>
 
@@ -1005,14 +1055,10 @@ export function AdminStudio() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
-                {filteredPosts.map((post) => {
+                {paginatedPosts.map((post) => {
                   const isBusy = busyPostId === post.id;
-                  const isFutureScheduled =
-                    post.status === "scheduled" &&
-                    new Date(post.published_at).getTime() > Date.now();
-                  const isLive =
-                    post.status === "published" ||
-                    (post.status === "scheduled" && !isFutureScheduled);
+                  const isFutureScheduled = isPostFutureScheduled(post);
+                  const isLive = isPostLive(post);
 
                   return (
                     <tr key={post.id} className="hover:bg-slate-50/60">
@@ -1103,6 +1149,48 @@ export function AdminStudio() {
             </table>
           </div>
         )}
+
+        {/* Pagination Bar */}
+        {filteredPosts.length > PAGE_SIZE ? (
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-600 sm:flex-row">
+            <span>
+              {(safePage - 1) * PAGE_SIZE + 1}–
+              {Math.min(safePage * PAGE_SIZE, filteredPosts.length)} / 총 {filteredPosts.length}편
+            </span>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                이전
+              </button>
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-8 rounded-lg px-2.5 py-1.5 font-semibold ${
+                    pageNum === safePage
+                      ? "bg-indigo-600 text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                다음
+              </button>
+            </div>
+          </div>
+        ) : null}
       </section>
     </div>
   );

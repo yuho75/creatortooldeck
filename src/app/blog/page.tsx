@@ -12,8 +12,24 @@ export const metadata: Metadata = {
 
 export const revalidate = 60;
 
-export default async function BlogIndexPage() {
-  const posts = await getAllPosts();
+const POSTS_PER_PAGE = 10;
+
+export default async function BlogIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const allPosts = await getAllPosts();
+  const totalPages = Math.max(1, Math.ceil(allPosts.length / POSTS_PER_PAGE));
+  const parsedPage = Number(page || "1");
+  const currentPage =
+    Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.min(Math.floor(parsedPage), totalPages) : 1;
+
+  const visiblePosts = allPosts.slice(
+    (currentPage - 1) * POSTS_PER_PAGE,
+    currentPage * POSTS_PER_PAGE
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
@@ -27,7 +43,7 @@ export default async function BlogIndexPage() {
       </div>
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
-        {posts.map((post) => (
+        {visiblePosts.map((post) => (
           <Link
             key={post.slug}
             href={`/blog/${post.slug}`}
@@ -69,6 +85,46 @@ export default async function BlogIndexPage() {
           </Link>
         ))}
       </div>
+
+      {/* SEO-friendly Pagination for /blog */}
+      {totalPages > 1 ? (
+        <nav
+          aria-label="Pagination"
+          className="mt-12 flex items-center justify-center gap-2 text-sm"
+        >
+          {currentPage > 1 ? (
+            <Link
+              href={currentPage === 2 ? "/blog" : `/blog?page=${currentPage - 1}`}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              &larr; Previous
+            </Link>
+          ) : null}
+
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((num) => (
+            <Link
+              key={num}
+              href={num === 1 ? "/blog" : `/blog?page=${num}`}
+              className={`min-w-10 rounded-xl px-3.5 py-2 text-center font-semibold ${
+                num === currentPage
+                  ? "bg-indigo-600 text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {num}
+            </Link>
+          ))}
+
+          {currentPage < totalPages ? (
+            <Link
+              href={`/blog?page=${currentPage + 1}`}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Next &rarr;
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }
