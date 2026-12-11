@@ -12,6 +12,7 @@ import {
 import { mvpTools, siteConfig } from "@/config/site";
 import { getAllPosts } from "@/lib/posts";
 import { AdSlot } from "@/components/AdSlot";
+import { ArticleCover } from "@/components/ArticleCover";
 
 const toolIcons: Record<string, React.ReactNode> = {
   "safe-zone-tester": <Smartphone className="h-5 w-5 text-indigo-600" />,
@@ -142,15 +143,12 @@ export default async function HomePage() {
               className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
             >
               <div>
-                <div className="aspect-[1200/630] w-full overflow-hidden border-b border-slate-100 bg-slate-900">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/blog/${post.slug}/opengraph-image`}
-                    alt={post.title}
-                    width={1200}
-                    height={630}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                <div className="overflow-hidden border-b border-slate-100 transition duration-300 group-hover:brightness-105">
+                  <ArticleCover
+                    title={post.title}
+                    category={post.category}
+                    readingTime={post.readingTime}
+                    compact
                   />
                 </div>
                 <div className="p-5 pb-2">

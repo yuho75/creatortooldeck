@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Wrench } from "lucide-react";
 import { getToolBySlug, siteConfig } from "@/config/site";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 import { AdSlot } from "@/components/AdSlot";
+import { ArticleCover } from "@/components/ArticleCover";
 
 export const revalidate = 60;
 
@@ -88,17 +89,14 @@ export default async function BlogPostPage({
         <p className="mt-3 text-base leading-7 text-slate-600">{post.excerpt}</p>
       </header>
 
-      {/* Auto-generated publication cover visual (zero copyright risk, boosts UX & Discover) */}
-      <figure className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/blog/${post.slug}/opengraph-image`}
-          alt={post.title}
-          width={1200}
-          height={630}
-          className="h-auto w-full object-cover"
+      {/* Instant 0ms visual cover banner (opengraph-image remains active for social/Google previews) */}
+      <div className="mt-7">
+        <ArticleCover
+          title={post.title}
+          category={post.category}
+          readingTime={post.readingTime}
         />
-      </figure>
+      </div>
 
       {/* Embedded Interactive Tool CTA (Bridges Blog Traffic -> Tool Engagement!) */}
       {relatedTool ? (
