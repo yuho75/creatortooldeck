@@ -1,7 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Globe, Lock, Send, Sparkles, XCircle } from "lucide-react";
+import { useCallback, useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  FilePlus2,
+  Globe,
+  Lock,
+  Pencil,
+  RefreshCw,
+  Send,
+  Sparkles,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { mvpTools } from "@/config/site";
 
 interface IntegrationStatus {
@@ -10,6 +22,22 @@ interface IntegrationStatus {
   cloudinary: boolean;
   blogger: boolean;
   adsense: boolean;
+}
+
+interface StoredPost {
+  id: string;
+  target_site: "site2_main" | "site1_blogger";
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  tags: string[];
+  related_tool_slug: string | null;
+  content_html: string;
+  status: "draft" | "scheduled" | "published";
+  blogger_post_id: string | null;
+  published_at: string;
+  updated_at: string;
 }
 
 export function AdminStudio() {
@@ -24,7 +52,7 @@ export function AdminStudio() {
   const [relatedToolSlug, setRelatedToolSlug] = useState(mvpTools[1].slug);
   const [handsOnNotes, setHandsOnNotes] = useState("");
 
-  // Generated Draft state
+  // Generated / Editing Draft state
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -32,6 +60,13 @@ export function AdminStudio() {
   const [tagsText, setTagsText] = useState("");
   const [contentHtml, setContentHtml] = useState("");
   const [verifiedSim, setVerifiedSim] = useState("");
+  const [editingSlugNotice, setEditingSlugNotice] = useState<string | null>(null);
+
+  // Stored posts manager state
+  const [posts, setPosts] = useState<StoredPost[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [siteFilter, setSiteFilter] = useState<"all" | "site2_main" | "site1_blogger">("all");
+  const [busyPostId, setBusyPostId] = useState<string | null>(null);
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);
@@ -40,6 +75,22 @@ export function AdminStudio() {
     msg: string;
     linkUrl?: string;
   } | null>(null);
+
+  const fetchPosts = useCallback(async (adminPw: string) => {
+    setLoadingPosts(true);
+    try {
+      const res = await fetch("/api/admin/posts", {
+        headers: { "x-admin-password": adminPw },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setPosts(Array.isArray(data.posts) ? data.posts : []);
+    } catch {
+      // Ignore transient fetch errors
+    } finally {
+      setLoadingPosts(false);
+    }
+  }, []);
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -55,13 +106,92 @@ export function AdminStudio() {
       }
       setStatus(data.integrations);
       setUnlocked(true);
+      await fetchPosts(password);
     } catch {
       setAuthError("Could not connect to admin API.");
     }
   }
 
+  function handleResetEditor() {
+    setTitle("");
+    setSlug("");
+    setExcerpt("");
+    setCategory(targetSite === "site2_main" ? "Guides" : "AI 자동화");
+    setTagsText("");
+    setContentHtml("");
+    setVerifiedSim("");
+    setEditingSlugNotice(null);
+    setFeedback(null);
+  }
+
+  function handleLoadPostIntoEditor(post: StoredPost) {
+    setTargetSite(post.target_site);
+    setTitle(post.title);
+    setSlug(post.slug);
+    setExcerpt(post.excerpt || "");
+    setCategory(post.category || "Guides");
+    setTagsText((post.tags || []).join(", "));
+    setContentHtml(post.content_html || "");
+    if (post.related_tool_slug) {
+      setRelatedToolSlug(post.related_tool_slug);
+    }
+    setEditingSlugNotice(post.slug);
+    setFeedback({
+      type: "ok",
+      msg: `기존 글("${post.title}")을 에디터에 불러왔습니다. 수정 후 [임시저장] 또는 [발행]을 누르면 덮어쓰기 저장됩니다.`,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleTogglePostStatus(post: StoredPost) {
+    const nextStatus = post.status === "published" ? "draft" : "published";
+    setBusyPostId(post.id);
+    try {
+      const res = await fetch("/api/admin/posts", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": password,
+        },
+        body: JSON.stringify({ id: post.id, status: nextStatus, slug: post.slug }),
+      });
+      if (res.ok) {
+        await fetchPosts(password);
+      }
+    } finally {
+      setBusyPostId(null);
+    }
+  }
+
+  async function handleDeletePost(post: StoredPost) {
+    const confirmed = window.confirm(
+      `정말 삭제하시겠습니까?\n\n제목: ${post.title}\n(삭제 후 복구할 수 없습니다)`
+    );
+    if (!confirmed) return;
+
+    setBusyPostId(post.id);
+    try {
+      const res = await fetch(
+        `/api/admin/posts?id=${encodeURIComponent(post.id)}&slug=${encodeURIComponent(post.slug)}`,
+        {
+          method: "DELETE",
+          headers: { "x-admin-password": password },
+        }
+      );
+      if (res.ok) {
+        if (editingSlugNotice === post.slug) {
+          handleResetEditor();
+        }
+        await fetchPosts(password);
+      }
+    } finally {
+      setBusyPostId(null);
+    }
+  }
+
   async function handleGenerateDraft() {
     setFeedback(null);
+    setEditingSlugNotice(null);
     setLoadingGen(true);
     try {
       const res = await fetch("/api/admin/generate", {
@@ -143,6 +273,7 @@ export function AdminStudio() {
             : "임시저장(Draft) 완료!",
         linkUrl: urlInfo || undefined,
       });
+      await fetchPosts(password);
     } catch {
       setFeedback({ type: "err", msg: "Network error while publishing." });
     } finally {
@@ -186,6 +317,9 @@ export function AdminStudio() {
     );
   }
 
+  const filteredPosts =
+    siteFilter === "all" ? posts : posts.filter((p) => p.target_site === siteFilter);
+
   return (
     <div className="space-y-8">
       {/* Integration Health Bar */}
@@ -224,7 +358,7 @@ export function AdminStudio() {
         </div>
       ) : null}
 
-      {/* Step 1: Target & AI Draft Generator */}
+      {/* Step 1 & 2: Generator + Editor */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-5">
           <h2 className="text-base font-bold text-slate-900">1. 발행 대상 &amp; AI 초안 생성</h2>
@@ -330,9 +464,25 @@ export function AdminStudio() {
           ) : null}
         </div>
 
-        {/* Step 2: 3-Minute Human Review & One-Click Publish */}
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
-          <h2 className="text-base font-bold text-slate-900">2. 3분 검수 &amp; 원클릭 발행</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-slate-900">
+              2. 3분 검수 &amp; 원클릭 발행
+              {editingSlugNotice ? (
+                <span className="ml-2 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                  수정 모드
+                </span>
+              ) : null}
+            </h2>
+            <button
+              type="button"
+              onClick={handleResetEditor}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              <FilePlus2 className="h-3.5 w-3.5" />
+              새 글(초기화)
+            </button>
+          </div>
 
           {feedback ? (
             <div
@@ -342,7 +492,17 @@ export function AdminStudio() {
                   : "bg-rose-50 text-rose-800 ring-1 ring-rose-200"
               }`}
             >
-              {feedback.msg}
+              <p>{feedback.msg}</p>
+              {feedback.linkUrl ? (
+                <a
+                  href={feedback.linkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block font-bold text-indigo-700 underline"
+                >
+                  발행된 글 바로 보러가기 ({feedback.linkUrl}) &rarr;
+                </a>
+              ) : null}
             </div>
           ) : null}
 
@@ -428,9 +588,11 @@ export function AdminStudio() {
               <Send className="h-4 w-4" />
               {loadingPub
                 ? "발행 중..."
-                : targetSite === "site2_main"
-                  ? "Site 2 즉시 발행 (Supabase)"
-                  : "Site 1 즉시 발행 (yuho75.blogspot.com)"}
+                : editingSlugNotice
+                  ? "수정 내용 저장 & 발행"
+                  : targetSite === "site2_main"
+                    ? "Site 2 즉시 발행 (Supabase)"
+                    : "Site 1 즉시 발행 (yuho75.blogspot.com)"}
             </button>
           </div>
 
@@ -457,6 +619,158 @@ export function AdminStudio() {
           ) : null}
         </div>
       </div>
+
+      {/* Step 3: Stored Posts Management Table */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              3. 누적 글 목록 관리함 ({filteredPosts.length}편)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Supabase에 저장된 발행글·임시저장 글을 여기서 바로 수정, 공개/비공개 전환, 삭제할 수 있습니다.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                ["all", "전체"],
+                ["site2_main", "Site 2"],
+                ["site1_blogger", "Site 1"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSiteFilter(key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  siteFilter === key
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => fetchPosts(password)}
+              disabled={loadingPosts}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingPosts ? "animate-spin" : ""}`} />
+              새로고침
+            </button>
+          </div>
+        </div>
+
+        {filteredPosts.length === 0 ? (
+          <div className="mt-5 rounded-xl border border-dashed border-slate-200 py-10 text-center text-xs text-slate-500">
+            {loadingPosts
+              ? "글 목록을 불러오는 중..."
+              : "아직 저장된 글이 없습니다. 위에서 첫 AI 글을 생성해 발행해 보세요!"}
+          </div>
+        ) : (
+          <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-[11px] uppercase text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">상태 / 사이트</th>
+                  <th className="px-4 py-3">제목 &amp; 슬러그</th>
+                  <th className="px-4 py-3">카테고리</th>
+                  <th className="px-4 py-3">수정일</th>
+                  <th className="px-4 py-3 text-right">관리</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {filteredPosts.map((post) => {
+                  const isBusy = busyPostId === post.id;
+                  return (
+                    <tr key={post.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex flex-col gap-1">
+                          <span
+                            className={`inline-flex w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              post.status === "published"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {post.status === "published" ? "발행됨" : "임시저장"}
+                          </span>
+                          <span className="text-[10px] font-medium text-slate-500">
+                            {post.target_site === "site2_main" ? "Site 2 (영어)" : "Site 1 (Blogger)"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="max-w-sm px-4 py-3">
+                        <div className="font-bold text-slate-900 line-clamp-1">{post.title}</div>
+                        <div className="mt-0.5 font-mono text-[10px] text-slate-500 line-clamp-1">
+                          /{post.slug}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                        {post.category}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-slate-500">
+                        {String(post.updated_at || post.published_at).slice(0, 10)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleLoadPostIntoEditor(post)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            수정
+                          </button>
+
+                          {post.target_site === "site2_main" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleTogglePostStatus(post)}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              {post.status === "published" ? "비공개" : "공개"}
+                            </button>
+                          ) : null}
+
+                          {post.target_site === "site2_main" && post.status === "published" ? (
+                            <a
+                              href={`/blog/${post.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              보기
+                            </a>
+                          ) : null}
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleDeletePost(post)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            삭제
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
