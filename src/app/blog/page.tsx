@@ -90,39 +90,71 @@ export default async function BlogIndexPage({
       {totalPages > 1 ? (
         <nav
           aria-label="Pagination"
-          className="mt-12 flex items-center justify-center gap-2 text-sm"
+          className="mt-12 flex flex-wrap items-center justify-center gap-1.5 text-sm"
         >
-          {currentPage > 1 ? (
-            <Link
-              href={currentPage === 2 ? "/blog" : `/blog?page=${currentPage - 1}`}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              &larr; Previous
-            </Link>
-          ) : null}
+          <Link
+            href="/blog"
+            aria-disabled={currentPage <= 1}
+            className={`rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold ${
+              currentPage <= 1
+                ? "pointer-events-none text-slate-300"
+                : "text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            &laquo;
+          </Link>
+          <Link
+            href={currentPage <= 2 ? "/blog" : `/blog?page=${currentPage - 1}`}
+            aria-disabled={currentPage <= 1}
+            className={`rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold ${
+              currentPage <= 1
+                ? "pointer-events-none text-slate-300"
+                : "text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Prev
+          </Link>
 
-          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((num) => (
-            <Link
-              key={num}
-              href={num === 1 ? "/blog" : `/blog?page=${num}`}
-              className={`min-w-10 rounded-xl px-3.5 py-2 text-center font-semibold ${
-                num === currentPage
-                  ? "bg-indigo-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {num}
-            </Link>
-          ))}
+          {(() => {
+            const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+            const end = Math.min(totalPages, start + 4);
+            return Array.from({ length: end - start + 1 }, (_, i) => start + i).map((num) => (
+              <Link
+                key={num}
+                href={num === 1 ? "/blog" : `/blog?page=${num}`}
+                className={`min-w-10 rounded-xl px-3.5 py-2 text-center font-semibold ${
+                  num === currentPage
+                    ? "bg-indigo-600 text-white"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {num}
+              </Link>
+            ));
+          })()}
 
-          {currentPage < totalPages ? (
-            <Link
-              href={`/blog?page=${currentPage + 1}`}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Next &rarr;
-            </Link>
-          ) : null}
+          <Link
+            href={`/blog?page=${Math.min(totalPages, currentPage + 1)}`}
+            aria-disabled={currentPage >= totalPages}
+            className={`rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold ${
+              currentPage >= totalPages
+                ? "pointer-events-none text-slate-300"
+                : "text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Next
+          </Link>
+          <Link
+            href={`/blog?page=${totalPages}`}
+            aria-disabled={currentPage >= totalPages}
+            className={`rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold ${
+              currentPage >= totalPages
+                ? "pointer-events-none text-slate-300"
+                : "text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            &raquo;
+          </Link>
         </nav>
       ) : null}
     </div>

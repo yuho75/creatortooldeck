@@ -1161,25 +1161,40 @@ export function AdminStudio() {
               <button
                 type="button"
                 disabled={safePage <= 1}
+                onClick={() => setCurrentPage(1)}
+                title="맨 처음"
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                &laquo;
+              </button>
+              <button
+                type="button"
+                disabled={safePage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
               >
                 이전
               </button>
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={`min-w-8 rounded-lg px-2.5 py-1.5 font-semibold ${
-                    pageNum === safePage
-                      ? "bg-indigo-600 text-white"
-                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              ))}
+              {(() => {
+                const start = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+                const end = Math.min(totalPages, start + 4);
+                return Array.from({ length: end - start + 1 }, (_, i) => start + i).map(
+                  (pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`min-w-8 rounded-lg px-2.5 py-1.5 font-semibold ${
+                        pageNum === safePage
+                          ? "bg-indigo-600 text-white"
+                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  )
+                );
+              })()}
               <button
                 type="button"
                 disabled={safePage >= totalPages}
@@ -1187,6 +1202,15 @@ export function AdminStudio() {
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
               >
                 다음
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage(totalPages)}
+                title="맨 뒤로"
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                &raquo;
               </button>
             </div>
           </div>
