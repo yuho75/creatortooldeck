@@ -51,6 +51,7 @@ export default async function BlogPostPage({
     "@type": "Article",
     headline: post.title,
     description: post.excerpt,
+    image: `${siteConfig.url}/blog/${post.slug}/opengraph-image`,
     datePublished: post.publishedAt,
     author: { "@type": "Organization", name: siteConfig.name },
     publisher: { "@type": "Organization", name: siteConfig.name },
@@ -86,6 +87,18 @@ export default async function BlogPostPage({
         </h1>
         <p className="mt-3 text-base leading-7 text-slate-600">{post.excerpt}</p>
       </header>
+
+      {/* Auto-generated publication cover visual (zero copyright risk, boosts UX & Discover) */}
+      <figure className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/blog/${post.slug}/opengraph-image`}
+          alt={post.title}
+          width={1200}
+          height={630}
+          className="h-auto w-full object-cover"
+        />
+      </figure>
 
       {/* Embedded Interactive Tool CTA (Bridges Blog Traffic -> Tool Engagement!) */}
       {relatedTool ? (
