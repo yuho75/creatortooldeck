@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     .select(
       "id, target_site, slug, title, excerpt, category, tags, related_tool_slug, content_html, status, blogger_post_id, published_at, updated_at"
     )
-    .order("updated_at", { ascending: false })
+    .order("published_at", { ascending: false })
     .limit(100);
 
   if (error) {

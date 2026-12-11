@@ -136,6 +136,8 @@ export function AdminStudio() {
   const [posts, setPosts] = useState<StoredPost[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [siteFilter, setSiteFilter] = useState<"all" | "site2_main" | "site1_blogger">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "scheduled" | "draft">("all");
+  const [sortBy, setSortBy] = useState<"pub_desc" | "pub_asc" | "updated_desc">("pub_desc");
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
 
   const [loadingGen, setLoadingGen] = useState(false);
@@ -457,8 +459,24 @@ export function AdminStudio() {
     );
   }
 
-  const filteredPosts =
-    siteFilter === "all" ? posts : posts.filter((p) => p.target_site === siteFilter);
+  const filteredPosts = posts
+    .filter((p) => (siteFilter === "all" ? true : p.target_site === siteFilter))
+    .filter((p) => {
+      if (statusFilter === "all") return true;
+      const isFuture = p.status === "scheduled" && new Date(p.published_at).getTime() > Date.now();
+      const isLive = p.status === "published" || (p.status === "scheduled" && !isFuture);
+      if (statusFilter === "scheduled") return isFuture;
+      if (statusFilter === "published") return isLive;
+      return p.status === "draft";
+    })
+    .slice()
+    .sort((a, b) => {
+      if (sortBy === "updated_desc") {
+        return new Date(b.updated_at || b.published_at).getTime() - new Date(a.updated_at || a.published_at).getTime();
+      }
+      const diff = new Date(a.published_at).getTime() - new Date(b.published_at).getTime();
+      return sortBy === "pub_asc" ? diff : -diff;
+    });
   const lengthStats = getContentLengthStats(contentHtml, targetSite);
 
   return (
@@ -916,24 +934,45 @@ export function AdminStudio() {
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ["all", "전체"],
-                ["site2_main", "Site 2"],
-                ["site1_blogger", "Site 1"],
+                ["all", "전체 상태"],
+                ["published", "발행됨"],
+                ["scheduled", "예약됨"],
+                ["draft", "임시저장"],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setSiteFilter(key)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  siteFilter === key
-                    ? "bg-slate-900 text-white"
+                onClick={() => setStatusFilter(key)}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  statusFilter === key
+                    ? "bg-indigo-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {label}
               </button>
             ))}
+
+            <select
+              value={siteFilter}
+              onChange={(e) => setSiteFilter(e.target.value as "all" | "site2_main" | "site1_blogger")}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">전체 사이트</option>
+              <option value="site2_main">Site 2 (영어)</option>
+              <option value="site1_blogger">Site 1 (구글블로그)</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "pub_desc" | "pub_asc" | "updated_desc")}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              <option value="pub_desc">발행·예약 최신순</option>
+              <option value="pub_asc">발행·예약 빠른순</option>
+              <option value="updated_desc">최근 수정순</option>
+            </select>
 
             <button
               type="button"
@@ -961,7 +1000,7 @@ export function AdminStudio() {
                   <th className="px-4 py-3">상태 / 사이트</th>
                   <th className="px-4 py-3">제목 &amp; 슬러그</th>
                   <th className="px-4 py-3">카테고리</th>
-                  <th className="px-4 py-3">수정일</th>
+                  <th className="px-4 py-3">발행/예약 일시</th>
                   <th className="px-4 py-3 text-right">관리</th>
                 </tr>
               </thead>
