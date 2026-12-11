@@ -66,7 +66,7 @@ export default async function BlogIndexPage({
                   <span>&middot;</span>
                   <time dateTime={post.publishedAt}>{post.publishedAt}</time>
                 </div>
-                <h2 className="mt-2.5 line-clamp-2 text-base font-bold leading-snug text-slate-900 group-hover:text-indigo-700">
+                <h2 className="mt-2.5 text-base font-bold leading-snug text-slate-900 group-hover:text-indigo-700">
                   {post.title}
                 </h2>
                 <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">
