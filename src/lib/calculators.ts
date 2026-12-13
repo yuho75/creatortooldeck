@@ -6,7 +6,10 @@ export type EcommercePlatformKey =
   | "etsy_uk"
   | "shopify_basic"
   | "amazon_fba"
-  | "ebay_us";
+  | "ebay_us"
+  | "tiktok_shop"
+  | "depop_us"
+  | "poshmark_us";
 
 export interface PlatformFeePreset {
   key: EcommercePlatformKey;
@@ -70,6 +73,36 @@ export const ECOMMERCE_PLATFORMS: Record<EcommercePlatformKey, PlatformFeePreset
     defaultFulfillmentFee: 0,
     notes: "13.25% final value fee + $0.40 per-order fee (most categories).",
   },
+  tiktok_shop: {
+    key: "tiktok_shop",
+    label: "TikTok Shop (US)",
+    referralPct: 6.0,
+    paymentPct: 0,
+    paymentFixed: 0,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "6% standard TikTok Shop US referral fee (excludes optional creator affiliate commission).",
+  },
+  depop_us: {
+    key: "depop_us",
+    label: "Depop (US Seller)",
+    referralPct: 0,
+    paymentPct: 3.3,
+    paymentFixed: 0.45,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "0% Depop selling fee (US update) + 3.3% + $0.45 Depop Payments processing fee.",
+  },
+  poshmark_us: {
+    key: "poshmark_us",
+    label: "Poshmark (US)",
+    referralPct: 20.0,
+    paymentPct: 0,
+    paymentFixed: 0,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "Flat 20% commission on sales of $15+ (flat $2.95 fee on orders under $15).",
+  },
 };
 
 export interface EcommerceMarginInput {
@@ -99,9 +132,14 @@ export function calculateEcommerceMargin(input: EcommerceMarginInput): Ecommerce
   const grossRevenue = Math.max(0, input.sellingPrice + input.shippingCharged);
   const variableFeeRate =
     (preset.referralPct + preset.paymentPct + (input.offsiteAdsPct || 0)) / 100;
-  const fixedPlatformFees = preset.paymentFixed + preset.listingFee + Math.max(0, input.fulfillmentFee);
+  const fixedPlatformFees =
+    preset.paymentFixed + preset.listingFee + Math.max(0, input.fulfillmentFee);
 
-  const platformFees = grossRevenue * variableFeeRate + fixedPlatformFees;
+  // Poshmark charges a flat $2.95 commission on sales under $15 instead of 20%
+  const platformFees =
+    input.platform === "poshmark_us" && input.sellingPrice < 15 && input.sellingPrice > 0
+      ? 2.95 + Math.max(0, input.fulfillmentFee)
+      : grossRevenue * variableFeeRate + fixedPlatformFees;
   const baseCosts =
     Math.max(0, input.productCost) +
     Math.max(0, input.shippingCost) +

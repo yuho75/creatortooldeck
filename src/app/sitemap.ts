@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { mvpTools, siteConfig } from "@/config/site";
+import { pseoTools } from "@/config/pseoTools";
 import { getAllPosts } from "@/lib/posts";
 
 export const revalidate = 60;
@@ -24,6 +25,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.95,
   }));
 
+  const pseoToolRoutes: MetadataRoute.Sitemap = pseoTools.map((tool) => ({
+    url: `${siteConfig.url}/tools/${tool.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
   const blogRoutes: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${siteConfig.url}/blog/${post.slug}`,
     lastModified: new Date(post.publishedAt),
@@ -31,5 +39,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticRoutes, ...toolRoutes, ...blogRoutes];
+  return [...staticRoutes, ...toolRoutes, ...pseoToolRoutes, ...blogRoutes];
 }

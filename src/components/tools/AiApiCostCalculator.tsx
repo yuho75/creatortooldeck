@@ -10,7 +10,11 @@ const WORKLOAD_PRESETS = [
   { label: "Coding Agent / Heavy (500/day)", reqs: 500, inTok: 12000, outTok: 2500, cache: 60 },
 ];
 
-export function AiApiCostCalculator() {
+interface AiApiCostCalculatorProps {
+  highlightProvider?: "OpenAI" | "Google" | "Anthropic" | "DeepSeek";
+}
+
+export function AiApiCostCalculator({ highlightProvider }: AiApiCostCalculatorProps = {}) {
   const [requestsPerDay, setRequestsPerDay] = useState<number>(1000);
   const [avgInputTokens, setAvgInputTokens] = useState<number>(1500);
   const [avgOutputTokens, setAvgOutputTokens] = useState<number>(600);
@@ -177,10 +181,23 @@ export function AiApiCostCalculator() {
           <tbody className="divide-y divide-slate-100 bg-white">
             {rows.map((row, index) => {
               const barWidth = Math.max(4, Math.round((row.monthlyCost / maxCost) * 100));
+              const isHighlighted = highlightProvider
+                ? row.model.provider === highlightProvider
+                : index === 0;
               return (
-                <tr key={row.model.id} className={index === 0 ? "bg-emerald-50/40" : ""}>
+                <tr
+                  key={row.model.id}
+                  className={isHighlighted ? "bg-indigo-50/50" : ""}
+                >
                   <td className="px-4 py-3">
-                    <div className="font-bold text-slate-900">{row.model.name}</div>
+                    <div className="flex items-center gap-2 font-bold text-slate-900">
+                      <span>{row.model.name}</span>
+                      {highlightProvider && row.model.provider === highlightProvider ? (
+                        <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                          Selected
+                        </span>
+                      ) : null}
+                    </div>
                     <div className="text-xs text-slate-500">{row.model.provider}</div>
                   </td>
                   <td className="px-4 py-3">

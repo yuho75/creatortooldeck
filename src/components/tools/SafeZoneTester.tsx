@@ -45,8 +45,12 @@ const PLATFORMS: Record<PlatformId, PlatformSpec> = {
   },
 };
 
-export function SafeZoneTester() {
-  const [platform, setPlatform] = useState<PlatformId>("tiktok");
+interface SafeZoneTesterProps {
+  initialPlatform?: PlatformId;
+}
+
+export function SafeZoneTester({ initialPlatform = "tiktok" }: SafeZoneTesterProps = {}) {
+  const [platform, setPlatform] = useState<PlatformId>(initialPlatform);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageName, setImageName] = useState<string>("sample-frame");
   const [overlayOpacity, setOverlayOpacity] = useState<number>(65);

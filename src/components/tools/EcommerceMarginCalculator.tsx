@@ -7,14 +7,24 @@ import {
   EcommercePlatformKey,
 } from "@/lib/calculators";
 
-export function EcommerceMarginCalculator() {
-  const [platform, setPlatform] = useState<EcommercePlatformKey>("etsy_us");
-  const [sellingPrice, setSellingPrice] = useState<number>(35);
+interface EcommerceMarginCalculatorProps {
+  initialPlatform?: EcommercePlatformKey;
+  initialPrice?: number;
+}
+
+export function EcommerceMarginCalculator({
+  initialPlatform = "etsy_us",
+  initialPrice = 35,
+}: EcommerceMarginCalculatorProps = {}) {
+  const [platform, setPlatform] = useState<EcommercePlatformKey>(initialPlatform);
+  const [sellingPrice, setSellingPrice] = useState<number>(initialPrice);
   const [shippingCharged, setShippingCharged] = useState<number>(5);
-  const [productCost, setProductCost] = useState<number>(11);
+  const [productCost, setProductCost] = useState<number>(Math.round(initialPrice * 0.3));
   const [shippingCost, setShippingCost] = useState<number>(4.5);
   const [adCostPerOrder, setAdCostPerOrder] = useState<number>(4);
-  const [fulfillmentFee, setFulfillmentFee] = useState<number>(0);
+  const [fulfillmentFee, setFulfillmentFee] = useState<number>(
+    ECOMMERCE_PLATFORMS[initialPlatform].defaultFulfillmentFee
+  );
   const [offsiteAdsPct, setOffsiteAdsPct] = useState<number>(0);
 
   const preset = ECOMMERCE_PLATFORMS[platform];
@@ -283,7 +293,7 @@ export function EcommerceMarginCalculator() {
       {/* Cross-Platform Comparison Table */}
       <div>
         <h3 className="text-base font-bold text-slate-900">
-          Same Product Compared Across All 5 Marketplaces
+          Same Product Compared Across All {Object.keys(ECOMMERCE_PLATFORMS).length} Marketplaces
         </h3>
         <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full text-left text-sm">

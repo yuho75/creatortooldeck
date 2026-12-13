@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { mvpTools, siteConfig } from "@/config/site";
+import { pseoTools } from "@/config/pseoTools";
 import { getAllPosts } from "@/lib/posts";
 import { AdSlot } from "@/components/AdSlot";
 import { ArticleCover } from "@/components/ArticleCover";
@@ -114,6 +115,38 @@ export default async function HomePage() {
         </div>
 
         <AdSlot format="horizontal" className="mt-10" />
+      </section>
+
+      {/* Dedicated Platform-Specific Calculators Directory (1-Hop Internal Links for pSEO) */}
+      <section id="platform-tools" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                Platform-Specific Fee, Safe-Zone &amp; AI Cost Calculators
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Pre-configured presets for 15 major marketplaces, social platforms, and AI APIs.
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-indigo-600">
+              {pseoTools.length} Dedicated Presets
+            </span>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            {pseoTools.map((tool) => (
+              <Link
+                key={tool.slug}
+                href={`/tools/${tool.slug}`}
+                className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700"
+              >
+                <span className="truncate">{tool.shortName}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" />
+              </Link>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* Latest Guides */}
