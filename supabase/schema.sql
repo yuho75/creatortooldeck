@@ -28,4 +28,16 @@ alter table public.blog_posts enable row level security;
 create policy "Public can read published site2 posts"
   on public.blog_posts
   for select
-  using (target_site = 'site2_main' and status = 'published');
+  using (target_site = 'site2_main' and status in ('published', 'scheduled') and published_at <= now());
+
+-- Contact form inbox (keeps your personal email 100% private)
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  topic text default 'General Inquiry',
+  message text not null,
+  created_at timestamptz default now()
+);
+
+alter table public.contact_messages enable row level security;

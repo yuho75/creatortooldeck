@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -67,10 +68,10 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-lg font-bold text-slate-900">5. Contact</h2>
           <p className="mt-2">
-            If you have questions about this Privacy Policy or data requests under GDPR/CCPA, please contact us at{" "}
-            <a href={`mailto:${siteConfig.contactEmail}`} className="text-indigo-600 underline">
-              {siteConfig.contactEmail}
-            </a>
+            If you have questions about this Privacy Policy or data requests under GDPR/CCPA, please reach out to us via our{" "}
+            <Link href="/contact" className="text-indigo-600 underline">
+              Contact Form
+            </Link>
             .
           </p>
         </section>

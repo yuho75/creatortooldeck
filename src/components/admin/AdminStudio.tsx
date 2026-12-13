@@ -43,6 +43,15 @@ interface StoredPost {
   updated_at: string;
 }
 
+interface ContactMsg {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  created_at: string;
+}
+
 function getPresetLocalDatetime(daysFromNow: number, hour = 9): string {
   const d = new Date();
   d.setDate(d.getDate() + daysFromNow);
@@ -134,6 +143,8 @@ export function AdminStudio() {
 
   // Stored posts manager state
   const [posts, setPosts] = useState<StoredPost[]>([]);
+  const [messages, setMessages] = useState<ContactMsg[]>([]);
+  const [missingContactTable, setMissingContactTable] = useState(false);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [siteFilter, setSiteFilter] = useState<"all" | "site2_main" | "site1_blogger">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "scheduled" | "draft">("all");
@@ -154,12 +165,19 @@ export function AdminStudio() {
   const fetchPosts = useCallback(async (adminPw: string) => {
     setLoadingPosts(true);
     try {
-      const res = await fetch("/api/admin/posts", {
-        headers: { "x-admin-password": adminPw },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      setPosts(Array.isArray(data.posts) ? data.posts : []);
+      const [postRes, msgRes] = await Promise.all([
+        fetch("/api/admin/posts", { headers: { "x-admin-password": adminPw } }),
+        fetch("/api/contact", { headers: { "x-admin-password": adminPw } }),
+      ]);
+      if (postRes.ok) {
+        const data = await postRes.json();
+        setPosts(Array.isArray(data.posts) ? data.posts : []);
+      }
+      if (msgRes.ok) {
+        const msgData = await msgRes.json();
+        setMessages(Array.isArray(msgData.messages) ? msgData.messages : []);
+        setMissingContactTable(Boolean(msgData.missingTable));
+      }
     } catch {
       // Ignore transient fetch errors
     } finally {
@@ -279,6 +297,17 @@ export function AdminStudio() {
       }
     } finally {
       setBusyPostId(null);
+    }
+  }
+
+  async function handleDeleteMessage(id: string) {
+    if (!window.confirm("이 문의를 삭제하시겠습니까?")) return;
+    const res = await fetch(`/api/contact?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-password": password },
+    });
+    if (res.ok) {
+      setMessages((prev) => prev.filter((m) => m.id !== id));
     }
   }
 
@@ -1215,6 +1244,56 @@ export function AdminStudio() {
             </div>
           </div>
         ) : null}
+      </section>
+
+      {/* Step 4: Contact Form Inbox */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              4. 수신된 문의함 ({messages.length}건)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              /contact 문의 폼을 통해 접수된 메시지입니다. (본인 개인 이메일은 외부에 전혀 노출되지 않습니다.)
+            </p>
+          </div>
+        </div>
+
+        {missingContactTable ? (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            Supabase SQL Editor에서 <code>contact_messages</code> 테이블을 아직 생성하지 않았습니다. 안내드린 SQL 8줄을 실행하시면 바로 활성화됩니다.
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+            아직 접수된 문의가 없습니다.
+          </div>
+        ) : (
+          <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {messages.map((m) => (
+              <div key={m.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-start">
+                <div className="space-y-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
+                      {m.topic}
+                    </span>
+                    <span className="font-bold text-slate-900">{m.name}</span>
+                    <span className="text-slate-500">({m.email})</span>
+                    <span className="text-slate-400">&middot; {formatKstShort(m.created_at)}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap leading-5 text-slate-700">{m.message}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteMessage(m.id)}
+                  className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  삭제
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
