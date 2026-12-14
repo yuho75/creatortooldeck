@@ -156,8 +156,6 @@ export function AdminStudio() {
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);
-  const [loadingBackfill, setLoadingBackfill] = useState(false);
-  const [backfillMsg, setBackfillMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -204,32 +202,6 @@ export function AdminStudio() {
       await fetchPosts(password);
     } catch {
       setAuthError("Could not connect to admin API.");
-    }
-  }
-
-  async function handleBackfillBloggerCovers() {
-    setLoadingBackfill(true);
-    setBackfillMsg(null);
-    try {
-      const res = await fetch("/api/admin/blogger-backfill", {
-        method: "POST",
-        headers: { "x-admin-password": password },
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setBackfillMsg(`오류: ${data.error || "일괄 적용 실패"}`);
-        return;
-      }
-      setBackfillMsg(
-        `완료! 발행·예약 글 총 ${data.total}편 중 ${data.updated}편에 새 1200px 썸네일 적용(최신화), ${data.skipped}편 유지${
-          data.failed > 0 ? `, 실패 ${data.failed}편` : ""
-        }`
-      );
-      await fetchPosts(password);
-    } catch {
-      setBackfillMsg("네트워크 오류로 일괄 적용에 실패했습니다.");
-    } finally {
-      setLoadingBackfill(false);
     }
   }
 
@@ -600,35 +572,14 @@ export function AdminStudio() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-            {status.blogger ? (
-              <button
-                type="button"
-                disabled={loadingBackfill}
-                onClick={handleBackfillBloggerCovers}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {loadingBackfill
-                  ? "Blogger 전체 썸네일 적용 중..."
-                  : "Blogger 전체 글 썸네일 일괄 적용"}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={handleLockAndExit}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              잠그고 나가기
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {backfillMsg ? (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-900">
-          {backfillMsg}
+          <button
+            type="button"
+            onClick={handleLockAndExit}
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:self-center"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            잠그고 나가기
+          </button>
         </div>
       ) : null}
 
