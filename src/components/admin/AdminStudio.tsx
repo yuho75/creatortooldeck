@@ -152,7 +152,7 @@ export function AdminStudio() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
-  const PAGE_SIZE = 10;
+  const PAGE_SIZE = 30;
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);

@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       "id, target_site, slug, title, excerpt, category, tags, related_tool_slug, content_html, status, blogger_post_id, published_at, updated_at"
     )
     .order("published_at", { ascending: false })
-    .limit(100);
+    .limit(500);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
