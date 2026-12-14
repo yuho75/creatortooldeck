@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { buildVerifiedSimulationMarkdown } from "@/lib/calculators";
+import { siteConfig } from "@/config/site";
 
 interface GeneratePayload {
   targetSite: "site2_main" | "site1_blogger";
@@ -19,19 +20,71 @@ interface StructuredFaq {
   answer: string;
 }
 
+interface StructuredCta {
+  badge?: string;
+  label: string;
+  searchQuery: string;
+}
+
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function buildBloggerCtaBox(cta: StructuredCta): string {
+  const badge = escapeHtmlAttr(cta.badge || "함께 보면 돈·시간 아끼는 관련 가이드");
+  const label = escapeHtmlAttr(cta.label);
+  const href = `https://yuho75.blogspot.com/search?q=${encodeURIComponent(cta.searchQuery)}`;
+  return [
+    '<div style="margin:26px 0;padding:18px 20px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:12px;">',
+    `<p style="margin:0 0 10px 0;font-size:13px;font-weight:700;color:#2563eb;">📌 ${badge}</p>`,
+    `<a href="${href}" style="display:block;text-align:center;background:#1e293b;color:#ffffff !important;text-decoration:none !important;font-weight:700;font-size:15px;padding:14px 18px;border-radius:10px;"><span style="color:#ffffff !important;">👉 ${label} &rarr;</span></a>`,
+    "</div>",
+  ].join("\n");
+}
+
 function assembleStructuredHtml(
   introHtml: string,
   sections: StructuredSection[],
   faqs: StructuredFaq[],
-  targetSite: "site2_main" | "site1_blogger"
+  targetSite: "site2_main" | "site1_blogger",
+  options?: { title?: string; category?: string; ctaButtons?: StructuredCta[] }
 ): string {
   const parts: string[] = [];
+
+  // Site 1 (Blogger): Prepend 1200x630 Google Discover-compliant high-res Korean cover image
+  if (targetSite === "site1_blogger" && options?.title) {
+    const coverUrl = `${siteConfig.url}/api/kr-cover?title=${encodeURIComponent(
+      options.title
+    )}&category=${encodeURIComponent(options.category || "실전 가이드")}`;
+    parts.push(
+      `<figure style="margin:0 0 24px 0;"><img src="${escapeHtmlAttr(
+        coverUrl
+      )}" alt="${escapeHtmlAttr(
+        options.title
+      )}" width="1200" height="630" style="width:100%;height:auto;border-radius:12px;display:block;border:1px solid #e2e8f0;" /></figure>`
+    );
+  }
+
   if (introHtml) parts.push(introHtml.trim());
 
-  for (const sec of sections) {
-    if (!sec?.heading || !sec?.bodyHtml) continue;
+  const validSections = sections.filter((s) => s?.heading && s?.bodyHtml);
+  const ctas = (options?.ctaButtons || []).filter((c) => c?.label && c?.searchQuery);
+
+  validSections.forEach((sec, idx) => {
     parts.push(`<h2>${sec.heading.trim()}</h2>\n${sec.bodyHtml.trim()}`);
-  }
+    // Inject high-CTR internal link CTA Box #1 right after Section 2 (comparison table)
+    if (targetSite === "site1_blogger" && idx === 1 && ctas[0]) {
+      parts.push(buildBloggerCtaBox(ctas[0]));
+    }
+    // Inject CTA Box #2 right after Section 5 (before checklist / FAQ)
+    if (targetSite === "site1_blogger" && idx === 4 && ctas[1]) {
+      parts.push(buildBloggerCtaBox(ctas[1]));
+    }
+  });
 
   if (faqs.length > 0) {
     const faqItems = faqs
@@ -163,7 +216,7 @@ Return STRICT JSON with keys:
 - FAQ 5개: 일반인이 구글·네이버에 실제로 자주 검색하는 현실적인 질문 5개 (각 답변 100~160자).
 
 반드시 순수 JSON만 반환:
-- title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: AI 활용 꿀팁 / 구독·돈 절약 / 일상 IT 해결 / 1인 사업·지원금), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
+- title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: 연말정산·세금 / 자동차·금융 절약 / 2027 제도·지원금 / AI 활용 꿀팁), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), ctaButtons (블로그 내 연관 글 이동을 유도하는 고클릭률 박스형 내부 버튼 2개 객체 배열: {badge: 짧은 안내 문구, label: 클릭하고 싶은 구체적 버튼 문구, searchQuery: 연관 글 검색용 핵심 단어 1~2개 예: "연말정산" 또는 "자동차세" 또는 "최저임금"}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
 
   const userPrompt = `TARGET_KEYWORD: ${keyword}
 RELATED_TOOL_SLUG: ${relatedToolSlug || "none"}
@@ -214,7 +267,12 @@ ${handsOnNotes || "None provided"}`;
           parsed.introHtml || "",
           parsed.sections,
           Array.isArray(parsed.faqs) ? parsed.faqs : [],
-          targetSite
+          targetSite,
+          {
+            title: parsed.title || keyword,
+            category: parsed.category || (targetSite === "site2_main" ? "Guides" : "실전 가이드"),
+            ctaButtons: Array.isArray(parsed.ctaButtons) ? parsed.ctaButtons : [],
+          }
         )
       : parsed.contentHtml || "<p>Generated content empty.</p>";
 
