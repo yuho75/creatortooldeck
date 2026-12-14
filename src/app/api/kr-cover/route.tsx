@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
   const allText = `${title}${category}${subtitle}${brand}${footerRight}20262027·|`;
   const fontData = await loadKoreanFont(allText);
 
-  const titleFontSize = title.length > 42 ? 48 : title.length > 28 ? 56 : 64;
+  const titleFontSize = title.length > 38 ? 38 : title.length > 26 ? 44 : 50;
 
   return new ImageResponse(
     (
@@ -71,105 +71,105 @@ export async function GET(req: NextRequest) {
           height: "630px",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "56px 68px",
+          alignItems: "center",
+          justifyContent: "center",
           background: `linear-gradient(135deg, ${c1} 0%, ${c2} 58%, #0f172a 100%)`,
           color: "#ffffff",
           fontFamily: fontData ? '"NotoSansKR", sans-serif' : "sans-serif",
+          position: "relative",
         }}
       >
-        {/* Top Row: Brand & Category Pill */}
+        {/* Center 1:1 Safe-Zone Card (580x550) so BOTH 1200x630 Discover AND Blogger 1:1 square crops NEVER cut text */}
         <div
           style={{
+            width: "580px",
+            height: "550px",
             display: "flex",
-            alignItems: "center",
+            flexDirection: "column",
             justifyContent: "space-between",
-            width: "100%",
+            padding: "42px 44px",
+            borderRadius: "28px",
+            background: "rgba(15, 23, 42, 0.36)",
+            border: "2px solid rgba(255,255,255,0.22)",
           }}
         >
+          {/* Top Row: Category Pill */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "14px",
-              fontSize: "24px",
-              fontWeight: 700,
-              color: "rgba(255,255,255,0.92)",
+              justifyContent: "space-between",
+              width: "100%",
             }}
           >
             <div
               style={{
-                width: "16px",
-                height: "16px",
+                padding: "8px 20px",
+                borderRadius: "999px",
+                background: "rgba(255,255,255,0.16)",
+                border: `2px solid ${accent}`,
+                fontSize: "20px",
+                fontWeight: 700,
+                color: "#ffffff",
+              }}
+            >
+              {category}
+            </div>
+            <div
+              style={{
+                width: "14px",
+                height: "14px",
                 borderRadius: "999px",
                 background: accent,
               }}
             />
-            <span>{brand}</span>
           </div>
 
+          {/* Center Main Headline */}
           <div
             style={{
-              padding: "10px 26px",
-              borderRadius: "999px",
-              background: "rgba(255,255,255,0.16)",
-              border: `2px solid ${accent}`,
-              fontSize: "22px",
-              fontWeight: 700,
-              color: "#ffffff",
+              display: "flex",
+              flexDirection: "column",
+              gap: "18px",
             }}
           >
-            {category}
+            <div
+              style={{
+                fontSize: `${titleFontSize}px`,
+                fontWeight: 700,
+                lineHeight: 1.32,
+                color: "#ffffff",
+                wordBreak: "keep-all",
+              }}
+            >
+              {title}
+            </div>
+            <div
+              style={{
+                fontSize: "21px",
+                color: "rgba(255,255,255,0.84)",
+                fontWeight: 700,
+              }}
+            >
+              {subtitle}
+            </div>
           </div>
-        </div>
 
-        {/* Center Main Headline */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "22px",
-            maxWidth: "1064px",
-          }}
-        >
+          {/* Bottom Brand Line */}
           <div
             style={{
-              fontSize: `${titleFontSize}px`,
-              fontWeight: 700,
-              lineHeight: 1.28,
-              color: "#ffffff",
-              wordBreak: "keep-all",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderTop: "2px solid rgba(255,255,255,0.2)",
+              paddingTop: "18px",
+              fontSize: "19px",
+              color: "rgba(255,255,255,0.9)",
             }}
           >
-            {title}
+            <span style={{ color: accent, fontWeight: 700 }}>{brand}</span>
+            <span>{footerRight}</span>
           </div>
-          <div
-            style={{
-              fontSize: "25px",
-              color: "rgba(255,255,255,0.85)",
-              fontWeight: 700,
-            }}
-          >
-            {subtitle}
-          </div>
-        </div>
-
-        {/* Bottom Accent Bar */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderTop: "2px solid rgba(255,255,255,0.22)",
-            paddingTop: "22px",
-            fontSize: "22px",
-            color: "rgba(255,255,255,0.88)",
-          }}
-        >
-          <span style={{ color: accent, fontWeight: 700 }}>
-            핵심 수치 &amp; 비교표 총정리
-          </span>
-          <span>{footerRight}</span>
         </div>
       </div>
     ),
