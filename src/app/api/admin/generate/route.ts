@@ -22,7 +22,8 @@ interface StructuredFaq {
 function assembleStructuredHtml(
   introHtml: string,
   sections: StructuredSection[],
-  faqs: StructuredFaq[]
+  faqs: StructuredFaq[],
+  targetSite: "site2_main" | "site1_blogger"
 ): string {
   const parts: string[] = [];
   if (introHtml) parts.push(introHtml.trim());
@@ -38,11 +39,32 @@ function assembleStructuredHtml(
       .map((f) => `<h3>${f.question.trim()}</h3>\n<p>${f.answer.trim()}</p>`)
       .join("\n");
     if (faqItems) {
-      parts.push(`<h2>Frequently Asked Questions</h2>\n${faqItems}`);
+      const faqTitle =
+        targetSite === "site1_blogger" ? "자주 묻는 질문 (FAQ)" : "Frequently Asked Questions";
+      parts.push(`<h2>${faqTitle}</h2>\n${faqItems}`);
     }
   }
 
-  return parts.join("\n\n");
+  let html = parts.join("\n\n");
+
+  // Blogger themes lack default table padding/header shading; inject clean inline styles for Site 1
+  if (targetSite === "site1_blogger") {
+    html = html
+      .replace(
+        /<table(?:\s[^>]*)?>/gi,
+        '<table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;border:1px solid #e2e8f0;">'
+      )
+      .replace(
+        /<th(?:\s[^>]*)?>/gi,
+        '<th style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;text-align:left;font-weight:700;color:#0f172a;">'
+      )
+      .replace(
+        /<td(?:\s[^>]*)?>/gi,
+        '<td style="border:1px solid #e2e8f0;padding:10px 12px;color:#334155;">'
+      );
+  }
+
+  return html;
 }
 
 export async function POST(req: NextRequest) {
@@ -185,7 +207,8 @@ ${handsOnNotes || "None provided"}`;
       ? assembleStructuredHtml(
           parsed.introHtml || "",
           parsed.sections,
-          Array.isArray(parsed.faqs) ? parsed.faqs : []
+          Array.isArray(parsed.faqs) ? parsed.faqs : [],
+          targetSite
         )
       : parsed.contentHtml || "<p>Generated content empty.</p>";
 
