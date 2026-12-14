@@ -5,7 +5,9 @@ import type { ToolMeta } from "@/config/site";
 export type PseoToolKind =
   | { kind: "ecommerce"; platform: EcommercePlatformKey; defaultPrice: number }
   | { kind: "safezone"; platform: "tiktok" | "reels" | "shorts" }
-  | { kind: "ai_api"; provider: "OpenAI" | "Google" | "Anthropic" | "DeepSeek" };
+  | { kind: "ai_api"; provider: "OpenAI" | "Google" | "Anthropic" | "DeepSeek" }
+  | { kind: "sponsorship" }
+  | { kind: "tiktok_affiliate" };
 
 export interface PseoToolSpec extends ToolMeta {
   config: PseoToolKind;
@@ -722,6 +724,290 @@ export const pseoTools: PseoToolSpec[] = [
         question: "What should developers consider besides raw token price?",
         answer:
           "Evaluate latency, uptime SLAs, data residency requirements (US/EU enterprise compliance), and structured JSON reliability alongside raw token cost.",
+      },
+    ],
+  },
+
+  // ================= 2026 EMERGING PLATFORMS & CREATOR MONETIZATION (6) =================
+  {
+    slug: "whatnot-fee-calculator",
+    name: "Whatnot Seller Fee & Live Auction Profit Calculator (2026)",
+    shortName: "Whatnot Fee Calc",
+    category: "E-Commerce",
+    badge: "Whatnot US",
+    tagline:
+      "Calculate Whatnot's 8% item-only commission (0% over $1,500 on select categories), 2.9% + $0.30 processing, and real live-show profit.",
+    description:
+      "Free 2026 Whatnot seller fee calculator. Accurately splits Whatnot's 8% item-only commission from 2.9% + $0.30 total-order payment processing to show your exact payout.",
+    keywords: [
+      "whatnot fee calculator 2026",
+      "whatnot seller fees calculator",
+      "whatnot commission and processing fee",
+      "whatnot profit calculator",
+    ],
+    config: { kind: "ecommerce", platform: "whatnot_us", defaultPrice: 45 },
+    howItWorksTitle: "How Whatnot Calculates Seller Fees (And Why Shipping Matters)",
+    howItWorksParagraphs: [
+      "Whatnot charges US sellers two separate fees on every completed auction or Buy It Now order: an 8% standard commission applied ONLY to the item sale price (excluding buyer-paid shipping and sales tax), plus a 2.9% + $0.30 payment processing fee applied to the total order amount (item + buyer shipping + tax).",
+      "For high-ticket trading cards, comics, toys, coins, jewelry, and luxury bags, Whatnot also caps its 8% commission at $1,500 per item (0% commission on the portion above $1,500—our calculator automatically models this cap!). Coins & Money carry a reduced 4% commission and Electronics 5%.",
+      "Because Whatnot charges $0 listing fees and is often cheaper than eBay (13.25%) and Poshmark (20%), live sellers can price auctions aggressively while checking their true break-even floor above.",
+    ],
+    formulaNotes: [
+      "Whatnot US Standard Commission = 8.0% of item sale price only (0% on portion above $1,500 for eligible categories).",
+      "Payment Processing Fee = 2.9% × (Item Price + Buyer Shipping) + $0.30.",
+      "Listing Fee = $0.00 (you only pay when an item sells).",
+      "Note: Coins & Money (4%) and Electronics (5%) enjoy lower category commission rates.",
+    ],
+    faqs: [
+      {
+        question: "How much does Whatnot take on a $50 sale?",
+        answer:
+          "On a $50 item plus $5 buyer shipping ($55 gross), Whatnot charges $4.00 commission (8% of $50) plus $1.90 processing (2.9% of $55 + $0.30) = $5.90 total fees (about 11.8% of the item price).",
+      },
+      {
+        question: "Does Whatnot charge its 8% commission on shipping?",
+        answer:
+          "No. Unlike eBay or Etsy, Whatnot applies its 8% commission only to the item sale price. Only the 2.9% + $0.30 payment processing fee applies to shipping and sales tax.",
+      },
+      {
+        question: "Is Whatnot cheaper for resellers than eBay or Poshmark?",
+        answer:
+          "Yes. Whatnot's ~10.9% + $0.30 effective fee beats eBay's 13.25% + $0.40 and Poshmark's flat 20% commission, especially on high-value collectibles above $1,500.",
+      },
+    ],
+  },
+  {
+    slug: "mercari-fee-calculator",
+    name: "Mercari Seller Fee & Net Payout Calculator (Flat 10% Update, 2026)",
+    shortName: "Mercari Fee Calc",
+    category: "E-Commerce",
+    badge: "Mercari US",
+    tagline:
+      "Calculate your exact Mercari payout under the flat 10% selling fee (0% payment processing) plus shipping and sourcing profit.",
+    description:
+      "Updated 2026 Mercari US fee calculator. Models Mercari's flat 10% selling fee on item price + buyer shipping with $0 extra payment processing fees.",
+    keywords: [
+      "mercari fee calculator 2026",
+      "mercari 10 percent fee calculator",
+      "mercari seller payout calculator",
+      "mercari vs poshmark vs depop fees",
+    ],
+    config: { kind: "ecommerce", platform: "mercari_us", defaultPrice: 35 },
+    howItWorksTitle: "Mercari's 2026 Flat 10% Seller Fee Explained",
+    howItWorksParagraphs: [
+      "After multiple fee structure shifts, Mercari US settled on a straightforward flat 10% selling fee calculated on the completed item price plus buyer-paid shipping—with zero additional payment processing fee for sellers.",
+      "Buyers separately pay a 3.6% Buyer Protection fee at checkout, while standard ACH direct deposit withdrawals to your bank account are free (Instant Pay carries a $3 fee).",
+      "That flat 10% structure places Mercari squarely in the middle of US resale apps: half the cost of Poshmark (20%), slightly cheaper than eBay (13.25% + $0.40), and more expensive than Depop's 0% selling fee (3.3% + $0.45 processing) or Vinted (0%).",
+    ],
+    formulaNotes: [
+      "Mercari US Selling Fee = 10.0% × (Item Sale Price + Buyer-Paid Shipping).",
+      "Payment Processing Fee = $0.00 (no separate 2.9% card surcharge).",
+      "Bank Payout = $0 for standard ACH direct deposit ($3 optional Instant Pay).",
+      "Tip: Offer buyer-paid Mercari prepaid labels and set 'Shipping Charged to Buyer' to $0 if buyer pays label separately.",
+    ],
+    faqs: [
+      {
+        question: "How much does Mercari take out of a $40 sale?",
+        answer:
+          "On a $40 item (where the buyer buys a Mercari shipping label separately), Mercari takes a flat 10% ($4.00) with no payment processing fee, leaving you exactly $36.00.",
+      },
+      {
+        question: "Does Mercari still charge a $2 direct deposit withdrawal fee?",
+        answer:
+          "No. Standard ACH direct deposit withdrawals to your bank account are free (up to one per day), while Instant Pay to a debit card incurs a $3 fee.",
+      },
+      {
+        question: "Should I cross-list my Mercari items to Depop or Vinted?",
+        answer:
+          "Use the cross-platform comparison table below the calculator: on fashion and streetwear items, Depop (3.3% + $0.45) and Vinted (0%) let you keep $2 to $6 more per order than Mercari.",
+      },
+    ],
+  },
+  {
+    slug: "vinted-seller-profit-calculator",
+    name: "Vinted Seller Profit & Resale Margin Calculator (0% Seller Fee, 2026)",
+    shortName: "Vinted Profit Calc",
+    category: "E-Commerce",
+    badge: "Vinted 0%",
+    tagline:
+      "Calculate your 100% take-home Vinted payout (0% seller fee), packaging & sourcing costs, and compare against Depop, Mercari & Poshmark.",
+    description:
+      "Free 2026 Vinted seller profit calculator. Models Vinted's 0% seller fee policy, optional Bump promotion costs, item sourcing ROI, and side-by-side platform comparisons.",
+    keywords: [
+      "vinted profit calculator",
+      "vinted seller fee calculator",
+      "does vinted charge seller fees",
+      "vinted vs depop profit comparison",
+    ],
+    config: { kind: "ecommerce", platform: "vinted_us", defaultPrice: 28 },
+    howItWorksTitle: "Why Vinted's 0% Seller Fee Beats Every Major Resale App on Margin",
+    howItWorksParagraphs: [
+      "Unlike eBay (13.25%), Poshmark (20%), or Mercari (10%), Vinted charges private sellers 0% selling commission and $0 payment processing fees. If you sell a jacket for $28, the entire $28 lands in your Vinted balance.",
+      "Vinted funds its platform by charging the buyer a mandatory Buyer Protection fee at checkout (roughly 5% + $0.70 / £0.70 / €0.70) plus the prepaid shipping label. Because buyers factor that checkout fee into their total budget, slightly sharper listing prices often sell much faster on Vinted while still netting you more cash than high-fee apps.",
+      "Enter your sourcing cost, polymailer packaging cost, and any optional Vinted Bump spend (in the Ad Spend box) above to calculate real ROI and compare instantly against Depop, Mercari, and Poshmark.",
+    ],
+    formulaNotes: [
+      "Vinted Private Seller Commission = 0% ($0 listing fee, $0 card processing).",
+      "Buyer Protection Fee = Paid directly by buyer at checkout (~5% + $0.70).",
+      "Optional Vinted Bump / Wardrobe Showcase cost: enter in 'Ad Spend / CPA per Order' to model promoted sales.",
+      "Set 'Shipping Charged to Buyer' and 'Your Actual Shipping' to $0 for buyer-paid Vinted prepaid labels.",
+    ],
+    faqs: [
+      {
+        question: "Do sellers really pay $0 in fees on Vinted?",
+        answer:
+          "Yes. Private sellers keep 100% of their accepted sale price on Vinted. Only optional paid promotions (like Bumps or Wardrobe Spotlight) cost money.",
+      },
+      {
+        question: "Why did my buyer offer less than my listing price on Vinted?",
+        answer:
+          "Because buyers pay both shipping and Vinted's Buyer Protection fee (~5% + $0.70) on top of your listing price, they frequently send offers to keep their all-in checkout total under a round budget.",
+      },
+      {
+        question: "How much more do I keep selling a $30 item on Vinted vs Poshmark?",
+        answer:
+          "On a $30 sale, Vinted lets you keep the full $30.00 (before sourcing cost), whereas Poshmark deducts $6.00 (20%)—giving you $6.00 extra profit per order on Vinted.",
+      },
+    ],
+  },
+  {
+    slug: "gumroad-vs-paddle-fee-calculator",
+    name: "Gumroad vs. Paddle (MoR) Digital Product Fee Calculator (2026)",
+    shortName: "Gumroad vs Paddle",
+    category: "E-Commerce",
+    badge: "Digital Goods",
+    tagline:
+      "Compare Gumroad's 10% + $0.50 + processing fees against Paddle's 5% + $0.50 all-in Merchant of Record pricing for digital products.",
+    description:
+      "Free 2026 digital product fee calculator comparing Gumroad direct sales (10% + $0.50 + card fee) vs Paddle Merchant of Record (5% + $0.50) and Shopify for ebooks, templates & SaaS.",
+    keywords: [
+      "gumroad fee calculator 2026",
+      "gumroad vs paddle fee calculator",
+      "lemon squeezy alternative fee calculator",
+      "digital product profit calculator",
+    ],
+    config: { kind: "ecommerce", platform: "gumroad_direct", defaultPrice: 29 },
+    howItWorksTitle: "Gumroad vs. Paddle vs. Stripe: Choosing the Right Merchant of Record in 2026",
+    howItWorksParagraphs: [
+      "Selling ebooks, Notion templates, UI kits, or micro-SaaS globally triggers complex EU VAT, UK VAT, and US state sales tax rules. Merchant of Record (MoR) platforms handle all global tax compliance for you automatically—at very different fee rates.",
+      "On direct sales from your own audience, Gumroad charges 10% + $0.50 PLUS standard payment processing (~2.9% + $0.30), totaling roughly 12.9% + $0.80 per sale (and 30% flat on Gumroad Discover marketplace sales). By contrast, Paddle charges 5% + $0.50 all-in (processing included)—making it a leading migration target as Lemon Squeezy winds down toward its March 31, 2027 shutdown.",
+      "Set Product COGS and Shipping to $0 above to model pure digital goods, and inspect the exact dollar savings per sale between Gumroad Direct, Paddle MoR, and Shopify in the live table below.",
+    ],
+    formulaNotes: [
+      "Gumroad Direct Sales = 10% + $0.50 platform fee + ~2.9% + $0.30 card processing (global MoR tax included).",
+      "Gumroad Discover Marketplace = 30% flat all-in.",
+      "Paddle Merchant of Record = 5.0% + $0.50 all-in (payment processing & global VAT/sales tax included).",
+      "For digital downloads, set 'Product Cost' and 'Shipping' to $0 to see true digital net margin.",
+    ],
+    faqs: [
+      {
+        question: "How much does Gumroad actually take on a $29 digital product?",
+        answer:
+          "On a $29 direct sale, Gumroad's 10% + $0.50 fee ($3.40) plus ~2.9% + $0.30 card processing ($1.14) totals roughly $4.54—leaving about $24.46 (84.3% net). On Paddle (5% + $0.50), total fees are just $1.95—saving $2.59 per sale.",
+      },
+      {
+        question: "Why did Lemon Squeezy sellers start migrating to Paddle or Stripe?",
+        answer:
+          "Following its acquisition by Stripe, Lemon Squeezy announced a wind-down halting new store sign-ups with payment processing ending March 31, 2027, prompting creators to move to Paddle (5% + $0.50) or Stripe Managed Payments.",
+      },
+      {
+        question: "When is Gumroad still worth the higher 10% fee?",
+        answer:
+          "When you are launching your very first $9–$29 digital product and want zero approval wait time, built-in file hosting, license keys, and access to Gumroad Discover audience traffic.",
+      },
+    ],
+  },
+  {
+    slug: "tiktok-shop-affiliate-calculator",
+    name: "TikTok Shop Affiliate Commission & Video Earnings Calculator (2026)",
+    shortName: "TikTok Affiliate Calc",
+    category: "Creators",
+    badge: "TT Affiliate",
+    tagline:
+      "Estimate net TikTok Shop affiliate payouts, settled sales after returns, and effective RPM per 1,000 views before filming a product.",
+    description:
+      "Free 2026 TikTok Shop Affiliate earnings calculator. Input product price, commission %, video views, CTR, conversion rate, and return buffer to project real creator payouts and RPM.",
+    keywords: [
+      "tiktok shop affiliate calculator",
+      "tiktok shop commission calculator",
+      "how much do tiktok shop affiliates make",
+      "tiktok shop rpm calculator",
+    ],
+    config: { kind: "tiktok_affiliate" },
+    howItWorksTitle: "How to Pick Winning TikTok Shop Affiliate Products Using Effective RPM",
+    howItWorksParagraphs: [
+      "Top TikTok Shop affiliate creators don't just chase high-commission percentages—they evaluate Effective RPM (net commission earned per 1,000 video views) after accounting for product link CTR, checkout conversion rate, and customer returns.",
+      "For example, a $32 impulse beauty or kitchen product paying a 15% commission ($4.80/sale) with a 3.2% product-card CTR and 4.5% checkout conversion yields an Effective RPM of ~$6.35 per 1,000 views—roughly 10x to 20x higher than standard TikTok Creator Rewards ad payouts!",
+      "Use the calculator above before requesting free samples so you can verify how many sales it takes to clear $1,000 and whether a product's price × commission rate is worth your filming time.",
+    ],
+    formulaNotes: [
+      "Commission per Sale = Retail Product Price × Affiliate Commission %.",
+      "Settled Orders = Views × Product CTR % × Conversion Rate % × (1 − Return Rate %).",
+      "Effective Video RPM = (Net Commission Payout ÷ Total Video Views) × 1,000.",
+      "Benchmark: Typical strong TikTok Shop affiliate videos see 2%–5% CTR and 3%–8% conversion on $15–$45 impulse items.",
+    ],
+    faqs: [
+      {
+        question: "What is a good commission rate on TikTok Shop Affiliate in 2026?",
+        answer:
+          "Most competitive brands offer 10% to 20% open-plan commissions, while targeted creator collaborations and beauty/supplement launches frequently offer 20% to 30% plus free samples.",
+      },
+      {
+        question: "Why should I include an 8% to 10% return buffer in my estimate?",
+        answer:
+          "TikTok Shop only settles your affiliate commission after the customer receives the package and the return/refund window closes. Canceled orders and returns are automatically deducted from pending payouts.",
+      },
+      {
+        question: "How many views does it take to make $1,000 on TikTok Shop Affiliate?",
+        answer:
+          "At a realistic $6–$10 Effective RPM on a $30 product with 15% commission, roughly 100,000 to 165,000 targeted buyer-intent views (often spread across 5 to 10 short videos) can generate $1,000 in settled commissions.",
+      },
+    ],
+  },
+  {
+    slug: "youtube-sponsorship-rate-calculator",
+    name: "YouTube & Creator Sponsorship Rate Calculator (Brand Deal Pricing, 2026)",
+    shortName: "Sponsor Rate Calc",
+    category: "Creators",
+    badge: "Brand Deals",
+    tagline:
+      "Calculate your fair market YouTube, TikTok & Reels sponsorship rate with niche CPMs, usage rights, exclusivity add-ons, and a pitch quote.",
+    description:
+      "Free 2026 YouTube sponsorship & brand deal rate calculator. Compute fair market rate, walk-away floor, opening anchor quote, paid ad usage rights, and exclusivity fees.",
+    keywords: [
+      "youtube sponsorship rate calculator",
+      "creator brand deal pricing calculator",
+      "how much to charge for youtube sponsorship 2026",
+      "influencer sponsorship cpm calculator",
+    ],
+    config: { kind: "sponsorship" },
+    howItWorksTitle: "Stop Undercharging Brands: How Professional Creator Sponsorship Pricing Works",
+    howItWorksParagraphs: [
+      "Brands do not pay for subscriber count—they pay for predictable 30-day views in a high-intent niche. A 25,000-view B2B software or personal finance channel routinely commands $35 to $45 CPM ($875–$1,125+ per 60-second integration), whereas broad entertainment channels typically price around $12 to $18 CPM.",
+      "The biggest mistake creators make is giving away Paid Ad Usage Rights (letting the brand run your video clip as a Meta/YouTube ad) and Category Exclusivity (blocking you from working with competitors for 30–90 days) for free. Industry standard adds +20% of your base rate per month of ad whitelisting and +15% per month of exclusivity.",
+      "Plug in your 10-video average views above, select your niche and add-ons, and click 'Copy Rate Card Summary' to send a confident, professional anchor quote to your next brand inquiry.",
+    ],
+    formulaNotes: [
+      "Base Sponsorship Rate = (Average 30-Day Views ÷ 1,000) × Niche CPM × Placement Multiplier.",
+      "Paid Ad Usage Rights (Whitelisting) = +20% of base rate per licensed month.",
+      "Category Exclusivity = +15% of base rate per locked month.",
+      "Negotiation Strategy: Send the Opening Pitch Anchor (+25%) first so counteroffers settle near your Fair Market Rate.",
+    ],
+    faqs: [
+      {
+        question: "How much should a YouTube channel with 30,000 average views charge for a sponsorship?",
+        answer:
+          "For a standard 60-second mid-roll integration, a 30,000-view tech or business channel typically prices around $840 to $1,150 fair market value (and pitches $1,050–$1,400 initially), before adding usage rights or exclusivity.",
+      },
+      {
+        question: "How much extra should I charge for a Dedicated Video vs a 60-second integration?",
+        answer:
+          "Dedicated videos typically cost 2.0x to 2.5x your standard 60-second integration rate because your entire upload slot, production time, and organic reach are devoted exclusively to one sponsor.",
+      },
+      {
+        question: "Should I base my quote on subscriber count or average views?",
+        answer:
+          "Always use your average 30-day views across your last 10 non-outlier uploads. Agencies and performance brands evaluate sponsorships on expected Cost Per Thousand Views (CPM), not raw subscriber totals.",
       },
     ],
   },

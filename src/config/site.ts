@@ -107,6 +107,22 @@ export const mvpTools: ToolMeta[] = [
       "etsy printable resolution checker",
     ],
   },
+  {
+    slug: "youtube-thumbnail-previewer",
+    name: "YouTube Thumbnail & Mobile Feed Previewer (Dark/Light + A/B Tester)",
+    shortName: "YT Thumbnail Preview",
+    tagline: "Test your YouTube thumbnail in Dark Mode, Light Mode, Mobile Feed, and Up Next sidebars with A/B comparison.",
+    description:
+      "Free browser-local YouTube thumbnail previewer and A/B tester. Check 1280×720 resolution, dark-mode contrast, mobile title truncation, and timestamp overlap before uploading.",
+    category: "Creators",
+    badge: "Visual Utility",
+    keywords: [
+      "youtube thumbnail previewer",
+      "youtube thumbnail dark mode tester",
+      "youtube thumbnail ab test preview",
+      "youtube mobile feed thumbnail checker",
+    ],
+  },
 ];
 
 export function getToolBySlug(slug: string): ToolMeta | undefined {

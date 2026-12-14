@@ -7,6 +7,7 @@ import { ToolPageShell } from "@/components/ToolPageShell";
 import { EcommerceMarginCalculator } from "@/components/tools/EcommerceMarginCalculator";
 import { SafeZoneTester } from "@/components/tools/SafeZoneTester";
 import { AiApiCostCalculator } from "@/components/tools/AiApiCostCalculator";
+import { CreatorMonetizationCalculator } from "@/components/tools/CreatorMonetizationCalculator";
 
 export function generateStaticParams() {
   return pseoTools.map((tool) => ({ slug: tool.slug }));
@@ -38,7 +39,7 @@ export default async function DedicatedPseoToolPage({
   if (!spec) notFound();
 
   const siblingTools = pseoTools
-    .filter((t) => t.config.kind === spec.config.kind && t.slug !== spec.slug)
+    .filter((t) => t.category === spec.category && t.slug !== spec.slug)
     .slice(0, 6);
 
   return (
@@ -57,6 +58,10 @@ export default async function DedicatedPseoToolPage({
           />
         ) : spec.config.kind === "safezone" ? (
           <SafeZoneTester initialPlatform={spec.config.platform} />
+        ) : spec.config.kind === "sponsorship" ? (
+          <CreatorMonetizationCalculator mode="sponsorship" />
+        ) : spec.config.kind === "tiktok_affiliate" ? (
+          <CreatorMonetizationCalculator mode="tiktok_affiliate" />
         ) : (
           <AiApiCostCalculator highlightProvider={spec.config.provider} />
         )}

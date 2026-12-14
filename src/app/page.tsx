@@ -4,6 +4,7 @@ import {
   Calculator,
   Cpu,
   Image as ImageIcon,
+  PlaySquare,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -21,6 +22,7 @@ const toolIcons: Record<string, React.ReactNode> = {
   "freelance-rate-calculator": <Wallet className="h-5 w-5 text-amber-600" />,
   "ai-api-cost-calculator": <Cpu className="h-5 w-5 text-violet-600" />,
   "aspect-ratio-dpi-resizer": <ImageIcon className="h-5 w-5 text-sky-600" />,
+  "youtube-thumbnail-previewer": <PlaySquare className="h-5 w-5 text-rose-600" />,
 };
 
 export const revalidate = 60;
@@ -126,7 +128,7 @@ export default async function HomePage() {
                 Platform-Specific Fee, Safe-Zone &amp; AI Cost Calculators
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                Pre-configured presets for 15 major marketplaces, social platforms, and AI APIs.
+                Pre-configured presets for {pseoTools.length} marketplaces, creator programs, and AI APIs.
               </p>
             </div>
             <span className="text-xs font-semibold text-indigo-600">

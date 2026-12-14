@@ -9,7 +9,12 @@ export type EcommercePlatformKey =
   | "ebay_us"
   | "tiktok_shop"
   | "depop_us"
-  | "poshmark_us";
+  | "poshmark_us"
+  | "whatnot_us"
+  | "mercari_us"
+  | "vinted_us"
+  | "gumroad_direct"
+  | "paddle_mor";
 
 export interface PlatformFeePreset {
   key: EcommercePlatformKey;
@@ -103,6 +108,56 @@ export const ECOMMERCE_PLATFORMS: Record<EcommercePlatformKey, PlatformFeePreset
     defaultFulfillmentFee: 0,
     notes: "Flat 20% commission on sales of $15+ (flat $2.95 fee on orders under $15).",
   },
+  whatnot_us: {
+    key: "whatnot_us",
+    label: "Whatnot (US Seller)",
+    referralPct: 8.0,
+    paymentPct: 2.9,
+    paymentFixed: 0.3,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "8% commission on item price only (0% over $1,500 on select categories) + 2.9% + $0.30 payment processing on total order.",
+  },
+  mercari_us: {
+    key: "mercari_us",
+    label: "Mercari (US Seller)",
+    referralPct: 10.0,
+    paymentPct: 0,
+    paymentFixed: 0,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "Flat 10% selling fee on item price + buyer-paid shipping; $0 payment processing fee (buyers pay separate 3.6% protection fee).",
+  },
+  vinted_us: {
+    key: "vinted_us",
+    label: "Vinted (Private Seller)",
+    referralPct: 0,
+    paymentPct: 0,
+    paymentFixed: 0,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "0% seller commission and $0 payment processing fee — private sellers keep 100% of item price (buyer pays Buyer Protection fee).",
+  },
+  gumroad_direct: {
+    key: "gumroad_direct",
+    label: "Gumroad (Direct Sales)",
+    referralPct: 10.0,
+    paymentPct: 2.9,
+    paymentFixed: 0.8,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "10% + $0.50 Gumroad fee + ~2.9% + $0.30 card processing on direct links (Merchant of Record tax/VAT included; Discover sales are 30%).",
+  },
+  paddle_mor: {
+    key: "paddle_mor",
+    label: "Paddle / MoR (Digital)",
+    referralPct: 5.0,
+    paymentPct: 0,
+    paymentFixed: 0.5,
+    listingFee: 0,
+    defaultFulfillmentFee: 0,
+    notes: "5% + $0.50 all-in Merchant of Record fee (payment processing & global VAT/sales tax included — top Lemon Squeezy migration alternative).",
+  },
 };
 
 export interface EcommerceMarginInput {
@@ -135,11 +190,20 @@ export function calculateEcommerceMargin(input: EcommerceMarginInput): Ecommerce
   const fixedPlatformFees =
     preset.paymentFixed + preset.listingFee + Math.max(0, input.fulfillmentFee);
 
-  // Poshmark charges a flat $2.95 commission on sales under $15 instead of 20%
-  const platformFees =
-    input.platform === "poshmark_us" && input.sellingPrice < 15 && input.sellingPrice > 0
-      ? 2.95 + Math.max(0, input.fulfillmentFee)
-      : grossRevenue * variableFeeRate + fixedPlatformFees;
+  // Platform-specific verified fee rules:
+  // - Poshmark: flat $2.95 under $15, 20% at $15+
+  // - Whatnot: 8% commission on item price ONLY (capped at $1,500 item portion for eligible categories) + 2.9% + $0.30 processing on total order
+  let platformFees: number;
+  if (input.platform === "poshmark_us" && input.sellingPrice < 15 && input.sellingPrice > 0) {
+    platformFees = 2.95 + Math.max(0, input.fulfillmentFee);
+  } else if (input.platform === "whatnot_us") {
+    const commissionableItem = Math.min(Math.max(0, input.sellingPrice), 1500);
+    const commission = commissionableItem * (preset.referralPct / 100);
+    const processing = grossRevenue * (preset.paymentPct / 100) + preset.paymentFixed;
+    platformFees = commission + processing + Math.max(0, input.fulfillmentFee);
+  } else {
+    platformFees = grossRevenue * variableFeeRate + fixedPlatformFees;
+  }
   const baseCosts =
     Math.max(0, input.productCost) +
     Math.max(0, input.shippingCost) +

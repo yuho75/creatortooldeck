@@ -9,9 +9,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 const navItems = [
   { href: "/#tools", label: "Tools" },
+  { href: "/tools/youtube-thumbnail-previewer", label: "YT Thumbnail" },
   { href: "/tools/safe-zone-tester", label: "Safe-Zone" },
   { href: "/tools/ecommerce-margin-calculator", label: "E-Com Margin" },
-  { href: "/tools/ai-api-cost-calculator", label: "AI API Cost" },
   { href: "/blog", label: "Guides" },
   { href: "/about", label: "About" },
 ];
