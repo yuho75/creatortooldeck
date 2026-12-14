@@ -37,7 +37,7 @@ function escapeHtmlAttr(str: string): string {
 function buildBloggerCtaBox(cta: StructuredCta): string {
   const badge = escapeHtmlAttr(cta.badge || "함께 보면 돈·시간 아끼는 관련 가이드");
   const label = escapeHtmlAttr(cta.label);
-  const href = `https://yuho75.blogspot.com/search?q=${encodeURIComponent(cta.searchQuery)}`;
+  const href = `/search?q=${encodeURIComponent(cta.searchQuery)}`;
   return [
     '<div style="margin:26px 0;padding:18px 20px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:12px;">',
     `<p style="margin:0 0 10px 0;font-size:13px;font-weight:700;color:#2563eb;">📌 ${badge}</p>`,
@@ -196,7 +196,7 @@ Return STRICT JSON with keys:
 - sections (array of 6 objects: { "heading": string, "bodyHtml": string using <p>, <h3>, <ul>, <ol>, <table>, <strong> })
 - faqs (array of 5 objects: { "question": string, "answer": string })
 - koreanSummary (array of 3 concise Korean bullet strings for 30-second QA review)`
-      : `당신은 코딩을 전혀 모르는 일반 직장인·자영업자·3050 독자를 위해 '돈 아끼고 일 편해지는 실생활 AI·구독절약·IT 꿀팁'을 가장 쉽게 풀어쓰는 대한민국 1티어 생활경제·IT 매거진 에디터입니다 (타깃: yuho75.blogspot.com).
+      : `당신은 코딩을 전혀 모르는 일반 직장인·자영업자·3050 독자를 위해 '돈 아끼고 일 편해지는 실생활 AI·구독절약·IT 꿀팁'을 가장 쉽게 풀어쓰는 대한민국 1티어 생활경제·IT 매거진 에디터입니다 (타깃: 머니킹 AI·자동화 실전 연구소).
 
 말투 및 가독성 절대 규칙:
 - 중학생이나 50대 부모님이 읽어도 막힘없이 이해할 수 있는 쉽고 친절한 한국어로 작성하세요.

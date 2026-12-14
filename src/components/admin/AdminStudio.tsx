@@ -469,7 +469,7 @@ export function AdminStudio() {
             Dual-Site Content Studio
           </h1>
           <p className="mt-1.5 text-xs leading-5 text-slate-600">
-            Site 1 (yuho75.blogspot.com) + Site 2 (CreatorToolDeck) 통합 AI 반자동 발행 스튜디오.
+            Site 1 (머니킹 블로그) + Site 2 (CreatorToolDeck) 통합 AI 반자동 발행 스튜디오.
             로컬 개발 중 비밀번호 미설정 시 빈 칸으로 바로 입장 가능합니다.
           </p>
           <input
@@ -615,7 +615,7 @@ export function AdminStudio() {
               }`}
             >
               <Send className="mb-1 h-4 w-4" />
-              Site 1 (yuho75 구글블로그)
+              Site 1 (머니킹 구글블로그)
               <span className="mt-0.5 block text-[10px] font-normal opacity-75">
                 Blogger API v3 발행
               </span>
@@ -946,7 +946,7 @@ export function AdminStudio() {
                   ? "수정 내용 즉시 발행"
                   : targetSite === "site2_main"
                     ? "Site 2 즉시 발행 (Supabase)"
-                    : "Site 1 즉시 발행 (yuho75.blogspot.com)"}
+                    : "Site 1 즉시 발행 (머니킹 블로그)"}
             </button>
           </div>
 

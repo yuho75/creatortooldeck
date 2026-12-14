@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
     .slice(0, 48);
 
   const brand = "머니킹 AI·자동화 실전 연구소";
-  const footerRight = "yuho75.blogspot.com";
+  const footerRight = "실전 비교 · 체크리스트";
 
   const [c1, c2, accent] = getThemeColors(category);
   const allText = `${title}${category}${subtitle}${brand}${footerRight}20262027·|`;
