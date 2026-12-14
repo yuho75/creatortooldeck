@@ -49,20 +49,18 @@ async function publishToBloggerApi(payload: PublishPayload): Promise<{ id: strin
 
   const tokenData = (await tokenRes.json()) as { access_token: string };
 
-  // 2. Publish, Schedule, or create Draft via Google Blogger API v3
-  const isDraft = payload.status === "draft";
+  // 2. Publish, Schedule (2-step official Blogger API v3 flow), or create Draft
+  const isScheduled = payload.status === "scheduled" && Boolean(payload.scheduledAt);
+  const createAsDraft = payload.status === "draft" || isScheduled;
   const bloggerBody: Record<string, unknown> = {
     kind: "blogger#post",
     title: payload.title,
     content: payload.contentHtml,
     labels: payload.tags.length > 0 ? payload.tags : [payload.category],
   };
-  if (payload.status === "scheduled" && payload.scheduledAt) {
-    bloggerBody.published = new Date(payload.scheduledAt).toISOString();
-  }
 
   const postRes = await fetch(
-    `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts?isDraft=${isDraft}`,
+    `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts?isDraft=${createAsDraft}`,
     {
       method: "POST",
       headers: {
@@ -78,8 +76,30 @@ async function publishToBloggerApi(payload: PublishPayload): Promise<{ id: strin
     throw new Error(`Blogger API publish failed (${postRes.status}): ${errText.slice(0, 250)}`);
   }
 
-  const created = (await postRes.json()) as { id: string; url: string };
-  return { id: created.id, url: created.url };
+  const created = (await postRes.json()) as { id: string; url?: string };
+
+  if (isScheduled && payload.scheduledAt) {
+    const publishDateIso = new Date(payload.scheduledAt).toISOString();
+    const schedRes = await fetch(
+      `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(created.id)}/publish?publishDate=${encodeURIComponent(publishDateIso)}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+        },
+      }
+    );
+    if (!schedRes.ok) {
+      const errText = await schedRes.text();
+      throw new Error(
+        `Blogger API schedule failed (${schedRes.status}): ${errText.slice(0, 250)}`
+      );
+    }
+    const scheduled = (await schedRes.json()) as { id: string; url?: string };
+    return { id: scheduled.id || created.id, url: scheduled.url || created.url || "" };
+  }
+
+  return { id: created.id, url: created.url || "" };
 }
 
 export async function POST(req: NextRequest) {
