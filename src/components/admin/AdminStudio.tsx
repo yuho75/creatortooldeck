@@ -631,7 +631,7 @@ export function AdminStudio() {
               placeholder={
                 targetSite === "site2_main"
                   ? "e.g., Etsy vs Shopify fees on $35 handmade product"
-                  : "예: Vercel 무료 플랜 애드센스 vs Cloudflare Pages 비교"
+                  : "예: ChatGPT 유료 플러스 vs 무료 실제 차이 (결제할 가치 있을까?)"
               }
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}

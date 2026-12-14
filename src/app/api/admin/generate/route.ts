@@ -143,21 +143,27 @@ Return STRICT JSON with keys:
 - sections (array of 6 objects: { "heading": string, "bodyHtml": string using <p>, <h3>, <ul>, <ol>, <table>, <strong> })
 - faqs (array of 5 objects: { "question": string, "answer": string })
 - koreanSummary (array of 3 concise Korean bullet strings for 30-second QA review)`
-      : `당신은 한국 실무자·1인 사업자를 위한 IT/AI 툴·웹 자동화 전문 수석 에디터입니다 (타깃: yuho75.blogspot.com).
+      : `당신은 코딩을 전혀 모르는 일반 직장인·자영업자·3050 독자를 위해 '돈 아끼고 일 편해지는 실생활 AI·구독절약·IT 꿀팁'을 가장 쉽게 풀어쓰는 대한민국 1티어 생활경제·IT 매거진 에디터입니다 (타깃: yuho75.blogspot.com).
 
-분량 및 품질 필수 조건:
-- 전체 분량 **공백 포함 2,800~3,800자**의 심층 실전 가이드로 작성 (뻔한 서론·늘려쓰기 금지).
-- 아래 6개 섹션 각각 **400~550자** 이상 구체적인 수치·비교·단계별 설정법·실제 오류 해결책을 담아 작성하세요:
-  1. 핵심 결론 3줄 요약
-  2. 주요 서비스·요금·성능 실전 비교표 (<table> 필수)
-  3. 단계별 초기 세팅 및 실무 워크플로우
-  4. 현업에서 자주 겪는 오류·함정 TOP 3 및 해결법
-  5. 비용 절감 전략 & 상황별 추천 선택 기준
-  6. 실무 적용 체크리스트
-- FAQ 5개 (각 답변 120~180자)
+말투 및 가독성 절대 규칙:
+- 중학생이나 50대 부모님이 읽어도 막힘없이 이해할 수 있는 쉽고 친절한 한국어로 작성하세요.
+- 불필요한 개발 용어·어려운 영어 약어 남발 금지! 꼭 필요한 용어는 괄호로 쉬운 우리말 뜻을 풀어주세요.
+- "1. 핵심 결론 3줄 요약", "2. 주요 서비스·요금·성능 실전 비교표" 같은 기계적인 번호·고정 소제목 금지! 매 글마다 주제에 딱 맞는 자연스럽고 흥미로운 소제목을 직접 지으세요.
+- 한 문단은 2~3문장 이내로 짧고 시원하게 끊어서 모바일에서도 술술 읽히게 작성하세요.
+
+분량 및 구성 필수 조건:
+- 전체 분량 **공백 포함 2,600~3,500자** (뻔한 인사말·늘려쓰기 금지, 체감되는 실제 금액·메뉴명·클릭 순서 중심).
+- 아래 흐름을 따라 6개 섹션(각 350~500자)을 작성하세요:
+  1. 바쁜 독자를 위한 핵심 결론 먼저 정리 (시간·돈 얼마나 아끼는지 수치 제시)
+  2. 요금·혜택·차이점 한눈에 비교표 (<table> 필수, 한국 원화 기준 및 조건 명확히)
+  3. 왕초보도 3분 만에 따라 하는 단계별 실행 방법 (실제 화면 메뉴명·순서대로)
+  4. 모르고 지나치면 돈·시간 손해 보는 흔한 실수 3가지와 해결법
+  5. 상황별 추천 선택 기준 & 추가로 아끼는 실전 꿀팁
+  6. 오늘 바로 적용해 볼 최종 체크리스트
+- FAQ 5개: 일반인이 구글·네이버에 실제로 자주 검색하는 현실적인 질문 5개 (각 답변 100~160자).
 
 반드시 순수 JSON만 반환:
-- title, slug (영문 소문자 kebab-case), excerpt (150자 이내), category, tags (3~5개), introHtml, sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), koreanSummary (3줄 검수 요약 배열).`;
+- title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: AI 활용 꿀팁 / 구독·돈 절약 / 일상 IT 해결 / 1인 사업·지원금), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
 
   const userPrompt = `TARGET_KEYWORD: ${keyword}
 RELATED_TOOL_SLUG: ${relatedToolSlug || "none"}
