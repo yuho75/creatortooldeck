@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 import { mvpTools, siteConfig, ToolMeta } from "@/config/site";
 import { AdSlot } from "@/components/AdSlot";
+import { AffiliateRecommendationBox } from "@/components/AffiliateRecommendationBox";
 
 export interface FaqItem {
   question: string;
@@ -98,6 +99,9 @@ export function ToolPageShell({
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         {children}
       </section>
+
+      {/* Contextual High-Ticket Affiliate Slot (renders only when partner URLs are configured) */}
+      <AffiliateRecommendationBox category={tool.category} />
 
       {/* Strategic Ad Placement directly beneath tool output */}
       <AdSlot format="horizontal" />
