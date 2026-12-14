@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { buildVerifiedSimulationMarkdown } from "@/lib/calculators";
 import { siteConfig } from "@/config/site";
+import { getSupabaseServerClient } from "@/lib/supabase";
 
 interface GeneratePayload {
   targetSite: "site2_main" | "site1_blogger";
@@ -59,7 +60,7 @@ function assembleStructuredHtml(
   if (targetSite === "site1_blogger" && options?.title) {
     const coverUrl = `${siteConfig.url}/api/kr-cover?title=${encodeURIComponent(
       options.title
-    )}&category=${encodeURIComponent(options.category || "실전 가이드")}`;
+    )}&category=${encodeURIComponent(options.category || "실전 가이드")}&v=2`;
     parts.push(
       `<figure style="margin:0 0 24px 0;"><img src="${escapeHtmlAttr(
         coverUrl
@@ -218,13 +219,33 @@ Return STRICT JSON with keys:
 반드시 순수 JSON만 반환:
 - title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: 연말정산·세금 / 자동차·금융 절약 / 2027 제도·지원금 / AI 활용 꿀팁), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), ctaButtons (블로그 내 연관 글 이동을 유도하는 고클릭률 박스형 내부 버튼 2개 객체 배열: {badge: 짧은 안내 문구, label: 클릭하고 싶은 구체적 버튼 문구, searchQuery: 연관 글 검색용 핵심 단어 1~2개 예: "연말정산" 또는 "자동차세" 또는 "최저임금"}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
 
+  // For Site 1, fetch existing blog post titles from Supabase so CTA searchQuery always hits real posts!
+  let existingSite1Context = "";
+  if (targetSite === "site1_blogger") {
+    const supabase = getSupabaseServerClient();
+    if (supabase) {
+      const { data: recentPosts } = await supabase
+        .from("blog_posts")
+        .select("title, category")
+        .eq("target_site", "site1_blogger")
+        .in("status", ["published", "scheduled"])
+        .order("published_at", { ascending: false })
+        .limit(20);
+      if (recentPosts && recentPosts.length > 0) {
+        existingSite1Context =
+          "\nEXISTING_BLOG_POSTS (use words that ACTUALLY appear in these titles for ctaButtons.searchQuery so search results are NEVER empty):\n" +
+          recentPosts.map((p) => `- ${p.title}`).join("\n");
+      }
+    }
+  }
+
   const userPrompt = `TARGET_KEYWORD: ${keyword}
 RELATED_TOOL_SLUG: ${relatedToolSlug || "none"}
 VERIFIED_SIMULATION:
 ${simulationData || "N/A"}
 
 HANDS_ON_NOTES:
-${handsOnNotes || "None provided"}`;
+${handsOnNotes || "None provided"}${existingSite1Context}`;
 
   try {
     const res = await fetch(
