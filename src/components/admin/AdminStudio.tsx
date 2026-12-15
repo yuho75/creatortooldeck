@@ -156,6 +156,8 @@ export function AdminStudio() {
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);
+  const [loadingThumbV3, setLoadingThumbV3] = useState(false);
+  const [thumbV3Msg, setThumbV3Msg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -210,6 +212,34 @@ export function AdminStudio() {
     setUnlocked(false);
     setPassword("");
     router.push("/");
+  }
+
+  async function handleBackfillTossThumbnails() {
+    if (loadingThumbV3) return;
+    setLoadingThumbV3(true);
+    setThumbV3Msg("⏳ 블로거 전체 글(발행+예약)을 새 토스풍 썸네일(v3)로 교체 중입니다... (10~20초 소요)");
+    try {
+      const res = await fetch("/api/admin/blogger-backfill", {
+        method: "POST",
+        headers: { "x-admin-password": password },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const errText = `❌ 교체 실패: ${data.error || "알 수 없는 오류"}`;
+        setThumbV3Msg(errText);
+        window.alert(errText);
+        return;
+      }
+      const okText = `✅ 완료! 전체 ${data.total ?? 0}개 중 ${data.updated ?? 0}개 글의 썸네일을 새 토스풍(v3)으로 교체했습니다. (건너뜀 ${data.skipped ?? 0}개, 실패 ${data.failed ?? 0}개)`;
+      setThumbV3Msg(okText);
+      window.alert(okText);
+    } catch {
+      const errText = "❌ 네트워크 오류가 발생했습니다. 다시 시도해 주세요.";
+      setThumbV3Msg(errText);
+      window.alert(errText);
+    } finally {
+      setLoadingThumbV3(false);
+    }
   }
 
   function handleResetEditor() {
@@ -572,14 +602,31 @@ export function AdminStudio() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLockAndExit}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:self-center"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            잠그고 나가기
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={handleBackfillTossThumbnails}
+              disabled={loadingThumbV3}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+            >
+              {loadingThumbV3 ? "⏳ 교체 중..." : "🎨 기존 글 토스풍 썸네일 일괄 교체 (v3)"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLockAndExit}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              잠그고 나가기
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {thumbV3Msg ? (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900">
+          {thumbV3Msg}
         </div>
       ) : null}
 
