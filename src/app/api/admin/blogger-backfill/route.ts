@@ -24,12 +24,12 @@ function escapeHtmlAttr(str: string): string {
 function buildCoverFigureHtml(title: string, category: string): string {
   const coverUrl = `${siteConfig.url}/api/kr-cover?title=${encodeURIComponent(
     title
-  )}&category=${encodeURIComponent(category)}&v=2`;
+  )}&category=${encodeURIComponent(category)}&v=3`;
   return `<figure style="margin:0 0 24px 0;"><img src="${escapeHtmlAttr(
     coverUrl
   )}" alt="${escapeHtmlAttr(
     title
-  )}" width="1200" height="630" style="width:100%;height:auto;border-radius:12px;display:block;border:1px solid #e2e8f0;" /></figure>`;
+  )}" width="1200" height="630" style="width:100%;height:auto;border-radius:16px;display:block;border:1px solid #f2f4f6;" /></figure>`;
 }
 
 async function getGoogleAccessToken(): Promise<string> {
@@ -127,8 +127,8 @@ export async function POST(req: NextRequest) {
       const category = (post.labels && post.labels[0]) || "실전 가이드";
       const freshCover = buildCoverFigureHtml(post.title, category);
 
-      // Skip if already using the latest v=2 cover without yuho75
-      if (originalContent.includes("/api/kr-cover?") && originalContent.includes("v=2")) {
+      // Skip if already using the latest v=3 Toss Tech graphic cover
+      if (originalContent.includes("/api/kr-cover?") && originalContent.includes("v=3")) {
         skipped += 1;
         continue;
       }
@@ -144,7 +144,10 @@ export async function POST(req: NextRequest) {
         } else {
           nextContent = originalContent.replace(
             /\/api\/kr-cover\?[^"'\s>]+/gi,
-            (m) => (m.includes("v=2") ? m : `${m}&amp;v=2`)
+            (m) => {
+              const cleaned = m.replace(/(&amp;|&)?v=\d+/gi, "");
+              return `${cleaned}&amp;v=3`;
+            }
           );
         }
       } else {

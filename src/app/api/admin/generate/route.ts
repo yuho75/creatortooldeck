@@ -49,13 +49,13 @@ function assembleStructuredHtml(
   if (targetSite === "site1_blogger" && options?.title) {
     const coverUrl = `${siteConfig.url}/api/kr-cover?title=${encodeURIComponent(
       options.title
-    )}&category=${encodeURIComponent(options.category || "실전 가이드")}&v=2`;
+    )}&category=${encodeURIComponent(options.category || "실전 가이드")}&v=3`;
     parts.push(
       `<figure style="margin:0 0 24px 0;"><img src="${escapeHtmlAttr(
         coverUrl
       )}" alt="${escapeHtmlAttr(
         options.title
-      )}" width="1200" height="630" style="width:100%;height:auto;border-radius:12px;display:block;border:1px solid #e2e8f0;" /></figure>`
+      )}" width="1200" height="630" style="width:100%;height:auto;border-radius:16px;display:block;border:1px solid #f2f4f6;" /></figure>`
     );
   }
 
