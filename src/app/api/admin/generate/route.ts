@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { buildVerifiedSimulationMarkdown } from "@/lib/calculators";
 import { siteConfig } from "@/config/site";
-import { getSupabaseServerClient } from "@/lib/supabase";
+import {
+  buildDirectCtaBox,
+  escapeHtmlAttr,
+  fetchLiveBloggerPosts,
+  LiveBloggerPost,
+} from "@/lib/bloggerHelper";
 
 interface GeneratePayload {
   targetSite: "site2_main" | "site1_blogger";
@@ -24,27 +29,8 @@ interface StructuredFaq {
 interface StructuredCta {
   badge?: string;
   label: string;
-  searchQuery: string;
-}
-
-function escapeHtmlAttr(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function buildBloggerCtaBox(cta: StructuredCta): string {
-  const badge = escapeHtmlAttr(cta.badge || "함께 보면 돈·시간 아끼는 관련 가이드");
-  const label = escapeHtmlAttr(cta.label);
-  const href = `/search?q=${encodeURIComponent(cta.searchQuery)}`;
-  return [
-    '<div style="margin:26px 0;padding:18px 20px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:12px;">',
-    `<p style="margin:0 0 10px 0;font-size:13px;font-weight:700;color:#2563eb;">📌 ${badge}</p>`,
-    `<a href="${href}" style="display:block;text-align:center;background:#1e293b;color:#ffffff !important;text-decoration:none !important;font-weight:700;font-size:15px;padding:14px 18px;border-radius:10px;"><span style="color:#ffffff !important;">👉 ${label} &rarr;</span></a>`,
-    "</div>",
-  ].join("\n");
+  postIndex?: number;
+  relativePath?: string;
 }
 
 function assembleStructuredHtml(
@@ -73,17 +59,29 @@ function assembleStructuredHtml(
   if (introHtml) parts.push(introHtml.trim());
 
   const validSections = sections.filter((s) => s?.heading && s?.bodyHtml);
-  const ctas = (options?.ctaButtons || []).filter((c) => c?.label && c?.searchQuery);
+  const ctas = (options?.ctaButtons || []).filter((c) => c?.label && c?.relativePath);
 
   validSections.forEach((sec, idx) => {
     parts.push(`<h2>${sec.heading.trim()}</h2>\n${sec.bodyHtml.trim()}`);
-    // Inject high-CTR internal link CTA Box #1 right after Section 2 (comparison table)
-    if (targetSite === "site1_blogger" && idx === 1 && ctas[0]) {
-      parts.push(buildBloggerCtaBox(ctas[0]));
+    // Inject high-CTR direct internal link CTA Box #1 right after Section 2 (comparison table)
+    if (targetSite === "site1_blogger" && idx === 1 && ctas[0]?.relativePath) {
+      parts.push(
+        buildDirectCtaBox({
+          badge: ctas[0].badge,
+          label: ctas[0].label,
+          relativePath: ctas[0].relativePath,
+        })
+      );
     }
     // Inject CTA Box #2 right after Section 5 (before checklist / FAQ)
-    if (targetSite === "site1_blogger" && idx === 4 && ctas[1]) {
-      parts.push(buildBloggerCtaBox(ctas[1]));
+    if (targetSite === "site1_blogger" && idx === 4 && ctas[1]?.relativePath) {
+      parts.push(
+        buildDirectCtaBox({
+          badge: ctas[1].badge,
+          label: ctas[1].label,
+          relativePath: ctas[1].relativePath,
+        })
+      );
     }
   });
 
@@ -217,25 +215,23 @@ Return STRICT JSON with keys:
 - FAQ 5개: 일반인이 구글·네이버에 실제로 자주 검색하는 현실적인 질문 5개 (각 답변 100~160자).
 
 반드시 순수 JSON만 반환:
-- title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: 연말정산·세금 / 자동차·금융 절약 / 2027 제도·지원금 / AI 활용 꿀팁), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), ctaButtons (블로그 내 연관 글 이동을 유도하는 고클릭률 박스형 내부 버튼 2개 객체 배열: {badge: 짧은 안내 문구, label: 클릭하고 싶은 구체적 버튼 문구, searchQuery: 연관 글 검색용 핵심 단어 1~2개 예: "연말정산" 또는 "자동차세" 또는 "최저임금"}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
+- title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: 연말정산·세금 / 자동차·금융 절약 / 2027 제도·지원금 / AI 활용 꿀팁), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), ctaButtons (반드시 아래 LIVE_BLOG_POSTS 목록에 실제 번호가 있는 글 중에서 가장 연관성 높은 서로 다른 글 2개만 골라 반환! 없는 글·미래 글 절대 생성 금지! 객체 배열 0~2개: {badge: 짧은 안내 문구, label: 선택한 실제 글 내용을 자연스럽게 요약한 버튼 문구, postIndex: LIVE_BLOG_POSTS의 정수 번호}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
 
-  // For Site 1, fetch existing blog post titles from Supabase so CTA searchQuery always hits real posts!
+  // For Site 1, fetch ONLY LIVE published posts directly from Blogger API v3 so every CTA button links to a 100% REAL live article!
+  let liveBloggerPosts: LiveBloggerPost[] = [];
   let existingSite1Context = "";
   if (targetSite === "site1_blogger") {
-    const supabase = getSupabaseServerClient();
-    if (supabase) {
-      const { data: recentPosts } = await supabase
-        .from("blog_posts")
-        .select("title, category")
-        .eq("target_site", "site1_blogger")
-        .in("status", ["published", "scheduled"])
-        .order("published_at", { ascending: false })
-        .limit(20);
-      if (recentPosts && recentPosts.length > 0) {
+    try {
+      const fetched = await fetchLiveBloggerPosts(false);
+      liveBloggerPosts = fetched.posts.slice(0, 30);
+      if (liveBloggerPosts.length > 0) {
         existingSite1Context =
-          "\nEXISTING_BLOG_POSTS (use words that ACTUALLY appear in these titles for ctaButtons.searchQuery so search results are NEVER empty):\n" +
-          recentPosts.map((p) => `- ${p.title}`).join("\n");
+          "\nLIVE_BLOG_POSTS (ONLY pick postIndex from these ALREADY PUBLISHED live posts — NEVER invent non-existent posts!):\n" +
+          liveBloggerPosts.map((p, idx) => `[${idx}] ${p.title}`).join("\n");
       }
+    } catch {
+      // If Blogger API is unavailable, omit CTA buttons gracefully rather than creating broken links
+      liveBloggerPosts = [];
     }
   }
 
@@ -283,6 +279,25 @@ ${handsOnNotes || "None provided"}${existingSite1Context}`;
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
     const parsed = JSON.parse(rawText);
 
+    // Resolve Gemini's chosen postIndex strictly against REAL live Blogger posts (impossible to hallucinate broken links!)
+    const resolvedCtas: StructuredCta[] = [];
+    if (targetSite === "site1_blogger" && Array.isArray(parsed.ctaButtons) && liveBloggerPosts.length > 0) {
+      const usedIndices = new Set<number>();
+      for (const item of parsed.ctaButtons as StructuredCta[]) {
+        const idx = typeof item?.postIndex === "number" ? item.postIndex : -1;
+        if (idx >= 0 && idx < liveBloggerPosts.length && !usedIndices.has(idx)) {
+          usedIndices.add(idx);
+          const target = liveBloggerPosts[idx];
+          resolvedCtas.push({
+            badge: item.badge || "함께 보면 좋은 관련 가이드",
+            label: item.label || target.title,
+            relativePath: target.relativePath,
+          });
+        }
+        if (resolvedCtas.length >= 2) break;
+      }
+    }
+
     const assembledHtml = Array.isArray(parsed.sections)
       ? assembleStructuredHtml(
           parsed.introHtml || "",
@@ -292,7 +307,7 @@ ${handsOnNotes || "None provided"}${existingSite1Context}`;
           {
             title: parsed.title || keyword,
             category: parsed.category || (targetSite === "site2_main" ? "Guides" : "실전 가이드"),
-            ctaButtons: Array.isArray(parsed.ctaButtons) ? parsed.ctaButtons : [],
+            ctaButtons: resolvedCtas,
           }
         )
       : parsed.contentHtml || "<p>Generated content empty.</p>";
