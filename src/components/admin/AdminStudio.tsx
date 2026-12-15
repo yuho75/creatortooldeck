@@ -156,6 +156,8 @@ export function AdminStudio() {
 
   const [loadingGen, setLoadingGen] = useState(false);
   const [loadingPub, setLoadingPub] = useState(false);
+  const [loadingFixCta, setLoadingFixCta] = useState(false);
+  const [fixCtaMsg, setFixCtaMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -202,6 +204,30 @@ export function AdminStudio() {
       await fetchPosts(password);
     } catch {
       setAuthError("Could not connect to admin API.");
+    }
+  }
+
+  async function handleFixBloggerCtas() {
+    setLoadingFixCta(true);
+    setFixCtaMsg(null);
+    try {
+      const res = await fetch("/api/admin/blogger-fix-ctas", {
+        method: "POST",
+        headers: { "x-admin-password": password },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFixCtaMsg(`오류: ${data.error || "버튼 수리 실패"}`);
+        return;
+      }
+      setFixCtaMsg(
+        `수리 완료! 공개 글 ${data.liveTotal}편 중 ${data.updated}편의 CTA 버튼을 '실제 공개 글 직행 링크'로 교체했습니다 (유지 ${data.skipped}편).`
+      );
+      await fetchPosts(password);
+    } catch {
+      setFixCtaMsg("네트워크 오류로 버튼 수리에 실패했습니다.");
+    } finally {
+      setLoadingFixCta(false);
     }
   }
 
@@ -572,14 +598,33 @@ export function AdminStudio() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLockAndExit}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:self-center"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            잠그고 나가기
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            {status.blogger ? (
+              <button
+                type="button"
+                disabled={loadingFixCta}
+                onClick={handleFixBloggerCtas}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {loadingFixCta ? "CTA 버튼 일괄 수리 중..." : "기존 글 CTA 버튼 일괄 수리"}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={handleLockAndExit}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              잠그고 나가기
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {fixCtaMsg ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+          {fixCtaMsg}
         </div>
       ) : null}
 
