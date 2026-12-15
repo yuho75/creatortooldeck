@@ -189,7 +189,10 @@ REQUIRED 5 FAQs inside the "faqs" array:
 - 5 realistic long-tail search questions, each answered in 50–80 words with concrete guidance.
 
 CONTEXTUAL IN-BODY INTERNAL LINKING (CRITICAL FOR SEO & DWELL TIME):
-- When LIVE_SITE_TARGETS is provided below, naturally weave **2 to 4** contextual internal links inside your <p> body paragraphs using the exact token format: [[LINK:index|natural anchor phrase]] (e.g., "...run your exact SKU numbers in our [[LINK:2|TikTok Shop profit calculator]] before scaling ads.").
+- When LIVE_SITE_TARGETS is provided below, naturally weave **2 to 4** contextual internal links inside your <p> body paragraphs using the exact token format: [[LINK:index|short natural phrase]].
+- ANCHOR TEXT RULE (CRITICAL): The anchor phrase MUST be a **short, natural 2–5 word phrase** that fits seamlessly into your sentence grammar—NEVER paste the full article or tool title!
+  - BAD: "Check our [[LINK:2|Whatnot Seller Fee & Live Auction Profit Calculator (2026)]] first."
+  - GOOD: "Check your net payout with a [[LINK:2|Whatnot fee calculator]] before setting your starting bid."
 - Rules: ONLY use valid index numbers from LIVE_SITE_TARGETS, max 1 link per paragraph, never repeat the same index, never place tokens inside headings or table headers, and NEVER invent raw URLs.
 
 Return STRICT JSON with keys:
@@ -222,9 +225,13 @@ Return STRICT JSON with keys:
 - FAQ 5개: 일반인이 구글·네이버에 실제로 자주 검색하는 현실적인 질문 5개 (각 답변 100~160자).
 
 본문 문맥형 내부 링크 필수 규칙 (구글 SEO 상위노출·체류시간 핵심):
-- 아래 LIVE_BLOG_POSTS 목록이 주어지면, 본문 문단(<p>) 속에 자연스럽게 어울리는 단어나 짧은 구절 **2~4곳**에 반드시 [[LINK:번호|표시할 자연스러운 단어]] 형식으로 내부 링크를 삽입하세요!
-  예시: "2027년부터는 [[LINK:2|최저임금 시급 10,700원 확정]]에 따라 주휴수당과 실업급여 하한액도 함께 올라갑니다."
-- 절대 규칙: LIVE_BLOG_POSTS에 실제로 있는 번호만 사용, 한 문단에 최대 1개, 같은 번호 중복 금지, 소제목(H2/H3)이나 표 안에는 넣지 말 것, 문맥에 맞는 글이 없으면 억지로 넣지 말고, 절대 직접 URL(http...)을 쓰지 말 것!
+- 아래 LIVE_BLOG_POSTS 목록이 주어지면, 본문 문단(<p>) 속에 자연스럽게 어울리는 **짧은 핵심 단어나 구절 2~4곳**에 [[LINK:번호|짧고 자연스러운 단어]] 형식으로 내부 링크를 삽입하세요!
+- 🚨 링크 텍스트(표시할 단어) 절대 규칙:
+  - **절대 다른 글의 전체 제목을 그대로 복붙하지 마세요!**
+  - 반드시 본문 문장 흐름에 매끄럽게 녹아드는 **짧은 명사구(2~4단어, 공백 포함 16자 이내, 느낌표·물음표 금지)**로만 작성하세요!
+  - ❌ 나쁜 예: "미리 [[LINK:0|2027년 1월 연말정산 월세 세액공제 한도 1,000만원 vs 1,400만원 착각 주의 & 주말부부 공제 총정리]]를 확인하세요."
+  - ✅ 좋은 예: "무주택 직장인이라면 [[LINK:0|월세 세액공제 한도]]와 [[LINK:1|신용카드 소득공제 조건]]을 함께 챙겨야 환급액이 커집니다."
+- 기타 규칙: LIVE_BLOG_POSTS에 실제 있는 번호만 사용, 한 문단에 최대 1개, 같은 번호 중복 금지, 소제목(H2/H3)·표 안에는 넣지 말 것, 문맥에 맞는 글이 없으면 억지로 넣지 말고 직접 URL(http...) 절대 금지!
 
 반드시 순수 JSON만 반환:
 - title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: 연말정산·세금 / 자동차·금융 절약 / 2027 제도·지원금 / AI 활용 꿀팁), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), ctaButtons (반드시 아래 LIVE_BLOG_POSTS 목록에 실제 번호가 있는 글 중에서 가장 연관성 높은 서로 다른 글 2개만 골라 반환! 없는 글·미래 글 절대 생성 금지! 객체 배열 0~2개: {badge: 짧은 안내 문구, label: 선택한 실제 글 내용을 자연스럽게 요약한 버튼 문구, postIndex: LIVE_BLOG_POSTS의 정수 번호}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;

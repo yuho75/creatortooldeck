@@ -44,6 +44,16 @@ export function resolveInlineInternalLinks(
       return anchor;
     }
 
+    // Guard against clunky copy-pasted full article titles inside body sentences
+    const maxAnchorLen = mode === "blogger" ? 24 : 42;
+    const looksLikeFullTitle =
+      anchor.length > maxAnchorLen ||
+      anchor === target.title.trim() ||
+      /[!?|]/.test(anchor);
+    if (looksLikeFullTitle) {
+      return anchor;
+    }
+
     usedPaths.add(target.relativePath);
     appliedCount += 1;
 
