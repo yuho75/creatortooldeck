@@ -27,7 +27,7 @@ export default async function AdminPage() {
           Dual-Site AI Content Studio
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Site 1 (머니킹 블로그) &amp; Site 2 (CreatorToolDeck) 통합 초안 생성·검수·발행 허브
+          yuho75.blogspot.com &amp; CreatorToolDeck.com 통합 초안 생성·검수·발행 허브
         </p>
       </div>
       <AdminStudio />

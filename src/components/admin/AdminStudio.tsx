@@ -469,7 +469,7 @@ export function AdminStudio() {
             Dual-Site Content Studio
           </h1>
           <p className="mt-1.5 text-xs leading-5 text-slate-600">
-            Site 1 (머니킹 블로그) + Site 2 (CreatorToolDeck) 통합 AI 반자동 발행 스튜디오.
+            yuho75.blogspot.com + CreatorToolDeck.com 통합 AI 반자동 발행 스튜디오.
             로컬 개발 중 비밀번호 미설정 시 빈 칸으로 바로 입장 가능합니다.
           </p>
           <input
@@ -496,12 +496,18 @@ export function AdminStudio() {
   const isPostLive = (p: StoredPost) =>
     p.status === "published" || (p.status === "scheduled" && !isPostFutureScheduled(p));
 
-  const statusCounts = {
-    all: posts.length,
-    published: posts.filter(isPostLive).length,
-    scheduled: posts.filter(isPostFutureScheduled).length,
-    draft: posts.filter((p) => p.status === "draft").length,
-  };
+  const countStatuses = (list: StoredPost[]) => ({
+    all: list.length,
+    published: list.filter(isPostLive).length,
+    scheduled: list.filter(isPostFutureScheduled).length,
+    draft: list.filter((p) => p.status === "draft").length,
+  });
+
+  const site1Counts = countStatuses(posts.filter((p) => p.target_site === "site1_blogger"));
+  const site2Counts = countStatuses(posts.filter((p) => p.target_site === "site2_main"));
+  const scopedPosts =
+    siteFilter === "all" ? posts : posts.filter((p) => p.target_site === siteFilter);
+  const statusCounts = countStatuses(scopedPosts);
 
   const filteredPosts = posts
     .filter((p) => (siteFilter === "all" ? true : p.target_site === siteFilter))
@@ -548,7 +554,7 @@ export function AdminStudio() {
                 [
                   ["Supabase DB", status.supabase],
                   ["Gemini API", status.gemini],
-                  ["Blogger API v3 (Site 1)", status.blogger],
+                  ["Blogger API v3 (yuho75.blogspot.com)", status.blogger],
                   ["Cloudinary", status.cloudinary],
                   ["Google AdSense", status.adsense],
                 ] as [string, boolean][]
@@ -599,9 +605,9 @@ export function AdminStudio() {
               }`}
             >
               <Globe className="mb-1 h-4 w-4" />
-              Site 2 (영어 도구 허브)
+              CreatorToolDeck.com
               <span className="mt-0.5 block text-[10px] font-normal opacity-75">
-                Supabase DB 발행
+                Supabase DB · 영어 도구 허브
               </span>
             </button>
 
@@ -615,9 +621,9 @@ export function AdminStudio() {
               }`}
             >
               <Send className="mb-1 h-4 w-4" />
-              Site 1 (머니킹 구글블로그)
+              yuho75.blogspot.com
               <span className="mt-0.5 block text-[10px] font-normal opacity-75">
-                Blogger API v3 발행
+                Blogger API v3 · 한국어 블로그
               </span>
             </button>
           </div>
@@ -945,8 +951,8 @@ export function AdminStudio() {
                 : editingSlugNotice
                   ? "수정 내용 즉시 발행"
                   : targetSite === "site2_main"
-                    ? "Site 2 즉시 발행 (Supabase)"
-                    : "Site 1 즉시 발행 (머니킹 블로그)"}
+                    ? "CreatorToolDeck.com 즉시 발행"
+                    : "yuho75.blogspot.com 즉시 발행"}
             </button>
           </div>
 
@@ -998,8 +1004,95 @@ export function AdminStudio() {
           </button>
         </div>
 
+        {/* Per-Site Status Summary Cards */}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              {
+                key: "site1_blogger" as const,
+                name: "yuho75.blogspot.com",
+                badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+                activeRing: "border-emerald-400 bg-emerald-50/40",
+                counts: site1Counts,
+              },
+              {
+                key: "site2_main" as const,
+                name: "CreatorToolDeck.com",
+                badgeClass: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+                activeRing: "border-indigo-400 bg-indigo-50/40",
+                counts: site2Counts,
+              },
+            ] as const
+          ).map((site) => {
+            const isSelected = siteFilter === site.key;
+            return (
+              <div
+                key={site.key}
+                className={`rounded-xl border p-3.5 transition ${
+                  isSelected
+                    ? site.activeRing
+                    : "border-slate-200/90 bg-slate-50/60 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSiteFilter(isSelected ? "all" : site.key);
+                      setStatusFilter("all");
+                      setCurrentPage(1);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:underline"
+                  >
+                    <span
+                      className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ring-1 ${site.badgeClass}`}
+                    >
+                      {site.name}
+                    </span>
+                  </button>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    전체 <strong className="text-slate-900">{site.counts.all}</strong>
+                  </span>
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                  {(
+                    [
+                      ["all", "전체", site.counts.all, "text-slate-800"],
+                      ["published", "발행됨", site.counts.published, "text-emerald-700"],
+                      ["scheduled", "예약됨", site.counts.scheduled, "text-indigo-700"],
+                      ["draft", "임시저장", site.counts.draft, "text-amber-700"],
+                    ] as const
+                  ).map(([sKey, sLabel, sVal, colorCls]) => {
+                    const isCellActive = siteFilter === site.key && statusFilter === sKey;
+                    return (
+                      <button
+                        key={sKey}
+                        type="button"
+                        onClick={() => {
+                          setSiteFilter(site.key);
+                          setStatusFilter(sKey);
+                          setCurrentPage(1);
+                        }}
+                        className={`rounded-lg border px-2 py-1.5 text-center transition ${
+                          isCellActive
+                            ? "border-slate-900 bg-white shadow-xs"
+                            : "border-slate-200/80 bg-white/80 hover:border-slate-300 hover:bg-white"
+                        }`}
+                      >
+                        <div className="text-[10px] font-medium text-slate-500">{sLabel}</div>
+                        <div className={`mt-0.5 text-sm font-extrabold ${colorCls}`}>{sVal}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
         {/* Clean Single-Strip Toolbar */}
-        <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 lg:flex-row lg:items-center">
+        <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 lg:flex-row lg:items-center">
           <div className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1">
             {(
               [
@@ -1047,8 +1140,8 @@ export function AdminStudio() {
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="all">전체 사이트</option>
-              <option value="site2_main">Site 2 (영어)</option>
-              <option value="site1_blogger">Site 1 (구글블로그)</option>
+              <option value="site1_blogger">yuho75.blogspot.com</option>
+              <option value="site2_main">CreatorToolDeck.com</option>
             </select>
             <select
               value={sortBy}
@@ -1109,7 +1202,9 @@ export function AdminStudio() {
                                 : "임시저장"}
                           </span>
                           <span className="text-[10px] font-medium text-slate-500">
-                            {post.target_site === "site2_main" ? "Site 2 (영어)" : "Site 1 (Blogger)"}
+                            {post.target_site === "site2_main"
+                              ? "CreatorToolDeck.com"
+                              : "yuho75.blogspot.com"}
                           </span>
                         </div>
                       </td>
