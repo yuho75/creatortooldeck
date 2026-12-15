@@ -53,6 +53,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={plusJakarta.variable} suppressHydrationWarning>
       <head>
+        <meta
+          name="impact-site-verification"
+          content="e72910cf-67c6-4e20-8cd6-4eaa2d3fd733"
+          {...({ value: "e72910cf-67c6-4e20-8cd6-4eaa2d3fd733" } as Record<string, string>)}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(localStorage.getItem("ctd_theme")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`,
