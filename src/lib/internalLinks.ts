@@ -1,0 +1,59 @@
+export interface InternalLinkTarget {
+  title: string;
+  relativePath: string;
+}
+
+function escapeAttr(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Replaces Gemini's verified [[LINK:index|anchor text]] placeholders with real,
+ * domain-agnostic relative <a href="..."> links.
+ *
+ * Strict safety guarantees:
+ * - Only accepts numeric indices that exist in `targets` (0% hallucinated URLs).
+ * - Deduplicates target URLs (each target linked at most once in body text).
+ * - Caps total inline links at `maxLinks` (default 4) so articles stay clean & non-spammy.
+ * - Any invalid, duplicate, or excess token cleanly unwraps to plain anchor text (never leaves raw brackets).
+ */
+export function resolveInlineInternalLinks(
+  html: string,
+  targets: InternalLinkTarget[],
+  mode: "blogger" | "site2",
+  maxLinks = 4
+): string {
+  const usedPaths = new Set<string>();
+  let appliedCount = 0;
+
+  // Match [[LINK:3|표시할 단어]] with optional whitespace
+  const tokenRegex = /\[\[\s*LINK\s*:\s*(\d+)\s*\|\s*([^\]]+?)\s*\]\]/gi;
+
+  const replaced = html.replace(tokenRegex, (_full, rawIdx: string, rawAnchor: string) => {
+    const anchor = rawAnchor.trim();
+    if (!anchor) return "";
+
+    const idx = Number.parseInt(rawIdx, 10);
+    const target = Number.isInteger(idx) && idx >= 0 && idx < targets.length ? targets[idx] : null;
+
+    if (!target || appliedCount >= maxLinks || usedPaths.has(target.relativePath)) {
+      return anchor;
+    }
+
+    usedPaths.add(target.relativePath);
+    appliedCount += 1;
+
+    const href = escapeAttr(target.relativePath);
+    if (mode === "blogger") {
+      return `<a href="${href}" style="color:#2563eb;text-decoration:underline;text-underline-offset:3px;font-weight:600;">${anchor}</a>`;
+    }
+    return `<a href="${href}">${anchor}</a>`;
+  });
+
+  // Safety sweep: unwrap any slightly malformed [[LINK:...|text]] if Gemini ever produced non-numeric index
+  return replaced.replace(/\[\[\s*LINK\s*:[^|\]]*\|\s*([^\]]+?)\s*\]\]/gi, "$1");
+}

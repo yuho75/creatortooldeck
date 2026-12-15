@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { buildVerifiedSimulationMarkdown } from "@/lib/calculators";
-import { siteConfig } from "@/config/site";
+import { mvpTools, siteConfig } from "@/config/site";
+import { pseoTools } from "@/config/pseoTools";
+import { getSupabaseServerClient } from "@/lib/supabase";
 import {
   buildDirectCtaBox,
   escapeHtmlAttr,
   fetchLiveBloggerPosts,
   LiveBloggerPost,
 } from "@/lib/bloggerHelper";
+import { InternalLinkTarget, resolveInlineInternalLinks } from "@/lib/internalLinks";
 
 interface GeneratePayload {
   targetSite: "site2_main" | "site1_blogger";
@@ -185,6 +188,10 @@ REQUIRED 6 SECTIONS inside the "sections" array:
 REQUIRED 5 FAQs inside the "faqs" array:
 - 5 realistic long-tail search questions, each answered in 50–80 words with concrete guidance.
 
+CONTEXTUAL IN-BODY INTERNAL LINKING (CRITICAL FOR SEO & DWELL TIME):
+- When LIVE_SITE_TARGETS is provided below, naturally weave **2 to 4** contextual internal links inside your <p> body paragraphs using the exact token format: [[LINK:index|natural anchor phrase]] (e.g., "...run your exact SKU numbers in our [[LINK:2|TikTok Shop profit calculator]] before scaling ads.").
+- Rules: ONLY use valid index numbers from LIVE_SITE_TARGETS, max 1 link per paragraph, never repeat the same index, never place tokens inside headings or table headers, and NEVER invent raw URLs.
+
 Return STRICT JSON with keys:
 - title (string)
 - slug (lowercase kebab-case English string)
@@ -214,24 +221,65 @@ Return STRICT JSON with keys:
   6. 오늘 바로 적용해 볼 최종 체크리스트
 - FAQ 5개: 일반인이 구글·네이버에 실제로 자주 검색하는 현실적인 질문 5개 (각 답변 100~160자).
 
+본문 문맥형 내부 링크 필수 규칙 (구글 SEO 상위노출·체류시간 핵심):
+- 아래 LIVE_BLOG_POSTS 목록이 주어지면, 본문 문단(<p>) 속에 자연스럽게 어울리는 단어나 짧은 구절 **2~4곳**에 반드시 [[LINK:번호|표시할 자연스러운 단어]] 형식으로 내부 링크를 삽입하세요!
+  예시: "2027년부터는 [[LINK:2|최저임금 시급 10,700원 확정]]에 따라 주휴수당과 실업급여 하한액도 함께 올라갑니다."
+- 절대 규칙: LIVE_BLOG_POSTS에 실제로 있는 번호만 사용, 한 문단에 최대 1개, 같은 번호 중복 금지, 소제목(H2/H3)이나 표 안에는 넣지 말 것, 문맥에 맞는 글이 없으면 억지로 넣지 말고, 절대 직접 URL(http...)을 쓰지 말 것!
+
 반드시 순수 JSON만 반환:
 - title (클릭하고 싶어지는 자연스러운 한국어 제목), slug (영문 소문자 kebab-case), excerpt (145자 이내 핵심 요약), category (예: 연말정산·세금 / 자동차·금융 절약 / 2027 제도·지원금 / AI 활용 꿀팁), tags (3~5개), introHtml (공감 도입 + 핵심 예고 2~3문장), sections (6개 객체 {heading, bodyHtml}), faqs (5개 객체 {question, answer}), ctaButtons (반드시 아래 LIVE_BLOG_POSTS 목록에 실제 번호가 있는 글 중에서 가장 연관성 높은 서로 다른 글 2개만 골라 반환! 없는 글·미래 글 절대 생성 금지! 객체 배열 0~2개: {badge: 짧은 안내 문구, label: 선택한 실제 글 내용을 자연스럽게 요약한 버튼 문구, postIndex: LIVE_BLOG_POSTS의 정수 번호}), koreanSummary (발행 전 10초 검수용 3줄 요약 배열).`;
 
-  // For Site 1, fetch ONLY LIVE published posts directly from Blogger API v3 so every CTA button links to a 100% REAL live article!
+  // Fetch ONLY LIVE real internal link targets (Site 1: live Blogger posts; Site 2: 27 live tools + live English posts)
   let liveBloggerPosts: LiveBloggerPost[] = [];
-  let existingSite1Context = "";
+  let inlineLinkTargets: InternalLinkTarget[] = [];
+  let existingContext = "";
+
   if (targetSite === "site1_blogger") {
     try {
       const fetched = await fetchLiveBloggerPosts(false);
       liveBloggerPosts = fetched.posts.slice(0, 30);
+      inlineLinkTargets = liveBloggerPosts.map((p) => ({
+        title: p.title,
+        relativePath: p.relativePath,
+      }));
       if (liveBloggerPosts.length > 0) {
-        existingSite1Context =
-          "\nLIVE_BLOG_POSTS (ONLY pick postIndex from these ALREADY PUBLISHED live posts — NEVER invent non-existent posts!):\n" +
+        existingContext =
+          "\nLIVE_BLOG_POSTS (ONLY pick index numbers from these ALREADY PUBLISHED live posts for BOTH [[LINK:index|anchor]] and ctaButtons.postIndex — NEVER invent non-existent posts!):\n" +
           liveBloggerPosts.map((p, idx) => `[${idx}] ${p.title}`).join("\n");
       }
     } catch {
-      // If Blogger API is unavailable, omit CTA buttons gracefully rather than creating broken links
       liveBloggerPosts = [];
+      inlineLinkTargets = [];
+    }
+  } else {
+    // Site 2: Combine all live tools + currently published Supabase English blog posts
+    const toolTargets: InternalLinkTarget[] = [
+      ...mvpTools.map((t) => ({ title: `${t.name} (Free Tool)`, relativePath: `/tools/${t.slug}` })),
+      ...pseoTools.map((t) => ({ title: `${t.name} (Free Tool)`, relativePath: `/tools/${t.slug}` })),
+    ];
+    let blogTargets: InternalLinkTarget[] = [];
+    const supabase = getSupabaseServerClient();
+    if (supabase) {
+      const nowIso = new Date().toISOString();
+      const { data: livePosts } = await supabase
+        .from("blog_posts")
+        .select("title, slug")
+        .eq("target_site", "site2_main")
+        .or(`status.eq.published,and(status.eq.scheduled,published_at.lte.${nowIso})`)
+        .order("published_at", { ascending: false })
+        .limit(15);
+      if (livePosts) {
+        blogTargets = livePosts.map((p) => ({
+          title: `${p.title} (Guide)`,
+          relativePath: `/blog/${p.slug}`,
+        }));
+      }
+    }
+    inlineLinkTargets = [...toolTargets, ...blogTargets];
+    if (inlineLinkTargets.length > 0) {
+      existingContext =
+        "\nLIVE_SITE_TARGETS (ONLY pick valid index numbers for [[LINK:index|anchor phrase]] — NEVER invent URLs):\n" +
+        inlineLinkTargets.map((t, idx) => `[${idx}] ${t.title}`).join("\n");
     }
   }
 
@@ -241,7 +289,7 @@ VERIFIED_SIMULATION:
 ${simulationData || "N/A"}
 
 HANDS_ON_NOTES:
-${handsOnNotes || "None provided"}${existingSite1Context}`;
+${handsOnNotes || "None provided"}${existingContext}`;
 
   try {
     const res = await fetch(
@@ -298,7 +346,7 @@ ${handsOnNotes || "None provided"}${existingSite1Context}`;
       }
     }
 
-    const assembledHtml = Array.isArray(parsed.sections)
+    const rawAssembledHtml = Array.isArray(parsed.sections)
       ? assembleStructuredHtml(
           parsed.introHtml || "",
           parsed.sections,
@@ -311,6 +359,14 @@ ${handsOnNotes || "None provided"}${existingSite1Context}`;
           }
         )
       : parsed.contentHtml || "<p>Generated content empty.</p>";
+
+    // Resolve [[LINK:index|anchor]] tokens into verified relative internal links (0% broken links!)
+    const assembledHtml = resolveInlineInternalLinks(
+      rawAssembledHtml,
+      inlineLinkTargets,
+      targetSite === "site1_blogger" ? "blogger" : "site2",
+      4
+    );
 
     return NextResponse.json({
       mode: "live",
