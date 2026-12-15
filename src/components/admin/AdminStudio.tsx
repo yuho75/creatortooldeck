@@ -1009,18 +1009,18 @@ export function AdminStudio() {
           {(
             [
               {
-                key: "site1_blogger" as const,
-                name: "yuho75.blogspot.com",
-                badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-                activeRing: "border-emerald-400 bg-emerald-50/40",
-                counts: site1Counts,
-              },
-              {
                 key: "site2_main" as const,
                 name: "CreatorToolDeck.com",
                 badgeClass: "bg-indigo-50 text-indigo-700 ring-indigo-200",
                 activeRing: "border-indigo-400 bg-indigo-50/40",
                 counts: site2Counts,
+              },
+              {
+                key: "site1_blogger" as const,
+                name: "yuho75.blogspot.com",
+                badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+                activeRing: "border-emerald-400 bg-emerald-50/40",
+                counts: site1Counts,
               },
             ] as const
           ).map((site) => {
@@ -1140,8 +1140,8 @@ export function AdminStudio() {
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="all">전체 사이트</option>
-              <option value="site1_blogger">yuho75.blogspot.com</option>
               <option value="site2_main">CreatorToolDeck.com</option>
+              <option value="site1_blogger">yuho75.blogspot.com</option>
             </select>
             <select
               value={sortBy}
