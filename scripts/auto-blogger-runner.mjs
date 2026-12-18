@@ -23,26 +23,59 @@ function appendSummary(markdown) {
   }
 }
 
-async function apiJson(path, options = {}) {
-  const res = await fetch(`${SITE_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      "x-admin-password": ADMIN_PASSWORD,
-      ...(options.headers || {}),
-    },
-  });
-  const text = await res.text();
-  let data = {};
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error(`Invalid JSON from ${path} (HTTP ${res.status}): ${text.slice(0, 200)}`);
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function apiJson(path, options = {}, maxAttempts = 5) {
+  const retryDelaysMs = [15000, 30000, 60000, 120000];
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(`${SITE_URL}${path}`, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": ADMIN_PASSWORD,
+          ...(options.headers || {}),
+        },
+      });
+      const text = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = { error: text.slice(0, 200) };
+      }
+
+      if (res.ok) {
+        return data;
+      }
+
+      const retryableStatus = [408, 429, 500, 502, 503, 504].includes(res.status);
+      const errMsg = `API ${path} failed (HTTP ${res.status}): ${data.error || text.slice(0, 200)}`;
+      if (!retryableStatus || attempt === maxAttempts) {
+        throw new Error(errMsg);
+      }
+
+      const waitMs = retryDelaysMs[attempt - 1] ?? 120000;
+      console.warn(`[Retry ${attempt}/${maxAttempts - 1}] ${errMsg} — waiting ${waitMs / 1000}s before retry...`);
+      await sleep(waitMs);
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isHardClientError = /HTTP (400|401|403|404)\b/.test(msg);
+      if (isHardClientError || attempt === maxAttempts) {
+        throw err;
+      }
+      const waitMs = retryDelaysMs[attempt - 1] ?? 120000;
+      console.warn(`[Retry ${attempt}/${maxAttempts - 1}] Network/transient error on ${path}: ${msg} — waiting ${waitMs / 1000}s...`);
+      await sleep(waitMs);
+    }
   }
-  if (!res.ok) {
-    throw new Error(`API ${path} failed (HTTP ${res.status}): ${data.error || text.slice(0, 200)}`);
-  }
-  return data;
+
+  throw lastError || new Error(`API ${path} failed after ${maxAttempts} attempts`);
 }
 
 async function main() {

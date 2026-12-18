@@ -2,8 +2,10 @@ name: Auto Blogger Daily Publisher (9 AM KST)
 
 on:
   schedule:
-    # Runs daily at 00:00 UTC = 09:00 AM KST (starts publishing from 2027-01-08 automatically)
-    - cron: "0 0 * * *"
+    # Primary: 09:00 KST (00:00 UTC)
+    # Self-healing backups: 11:00 KST (02:00 UTC) & 14:00 KST (05:00 UTC)
+    # (Same-day guard guarantees strictly 1 post/day — backups auto-skip in 2s if 09:00 succeeded!)
+    - cron: "0 0,2,5 * * *"
   workflow_dispatch:
     inputs:
       force_run:
@@ -20,7 +22,7 @@ on:
 jobs:
   auto-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
