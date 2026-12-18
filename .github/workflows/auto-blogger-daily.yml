@@ -1,0 +1,41 @@
+name: Auto Blogger Daily Publisher (9 AM KST)
+
+on:
+  schedule:
+    # Runs daily at 00:00 UTC = 09:00 AM KST (starts publishing from 2027-01-08 automatically)
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      force_run:
+        description: "1월 8일 전이나 오늘 이미 글이 있어도 강제 1편 실행 (테스트용)"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "실제 블로그 발행 없이 주제 발굴·작성·검수까지만 테스트"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  auto-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Autonomous Blogger Pipeline
+        env:
+          SITE_URL: "https://creatortooldeck.com"
+          ADMIN_SECRET_PASSWORD: ${{ secrets.ADMIN_SECRET_PASSWORD }}
+          START_DATE_KST: "2027-01-08"
+          MIN_PUBLISH_SCORE: "80"
+          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node scripts/auto-blogger-runner.mjs
