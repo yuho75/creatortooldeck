@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { mvpTools } from "@/config/site";
+import { pseoTools } from "@/config/pseoTools";
 
 interface IntegrationStatus {
   supabase: boolean;
@@ -655,11 +656,20 @@ export function AdminStudio() {
                 onChange={(e) => setRelatedToolSlug(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
               >
-                {mvpTools.map((t) => (
-                  <option key={t.slug} value={t.slug}>
-                    {t.shortName} ({t.category})
-                  </option>
-                ))}
+                <optgroup label="핵심 대표 도구 (6)">
+                  {mvpTools.map((t) => (
+                    <option key={t.slug} value={t.slug}>
+                      {t.shortName} ({t.category})
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="플랫폼 전용 계산기 (21)">
+                  {pseoTools.map((t) => (
+                    <option key={t.slug} value={t.slug}>
+                      {t.shortName} ({t.badge})
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
           ) : null}

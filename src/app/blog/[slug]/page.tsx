@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Wrench } from "lucide-react";
 import { getToolBySlug, siteConfig } from "@/config/site";
+import { getPseoToolBySlug } from "@/config/pseoTools";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 import { AdSlot } from "@/components/AdSlot";
 import { ArticleCover } from "@/components/ArticleCover";
@@ -45,7 +46,9 @@ export default async function BlogPostPage({
   const post = await getPostBySlug(slug);
   if (!post) notFound();
 
-  const relatedTool = post.relatedToolSlug ? getToolBySlug(post.relatedToolSlug) : undefined;
+  const relatedTool = post.relatedToolSlug
+    ? getToolBySlug(post.relatedToolSlug) || getPseoToolBySlug(post.relatedToolSlug)
+    : undefined;
 
   const articleJsonLd = {
     "@context": "https://schema.org",

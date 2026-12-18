@@ -412,21 +412,32 @@ export function calculateAiApiCosts(input: AiCostInput): AiModelCostRow[] {
  * so the /admin AI draft engine NEVER produces mismatched title vs table numbers.
  */
 export function buildVerifiedSimulationMarkdown(toolSlug: string, keyword = ""): string {
-  if (toolSlug === "ecommerce-margin-calculator") {
-    const priceMatch = keyword.match(/\$\s*(\d+(?:\.\d+)?)/);
-    const sellingPrice = priceMatch ? Math.max(5, Number(priceMatch[1])) : 35;
-    const shippingCharged = 5;
-    const productCost = Number((sellingPrice * 0.3).toFixed(2));
-    const shippingCost = 4.5;
-    const adMatch = keyword.match(/\$(\d+(?:\.\d+)?)\s*ad/i);
-    const adCostPerOrder = adMatch ? Number(adMatch[1]) : Number((sellingPrice * 0.12).toFixed(2));
+  const ecomSlugMap: Record<string, EcommercePlatformKey[]> = {
+    "ecommerce-margin-calculator": ["shopify_basic", "etsy_us", "ebay_us", "amazon_fba"],
+    "mercari-fee-calculator": ["mercari_us", "depop_us", "vinted_us", "poshmark_us", "ebay_us"],
+    "whatnot-fee-calculator": ["whatnot_us", "ebay_us", "mercari_us", "poshmark_us", "shopify_basic"],
+    "vinted-seller-profit-calculator": ["vinted_us", "depop_us", "mercari_us", "poshmark_us", "ebay_us"],
+    "gumroad-vs-paddle-fee-calculator": ["paddle_mor", "gumroad_direct", "shopify_basic"],
+    "etsy-fee-calculator": ["etsy_us", "shopify_basic", "ebay_us", "amazon_fba"],
+    "ebay-fee-calculator": ["ebay_us", "mercari_us", "whatnot_us", "poshmark_us", "shopify_basic"],
+    "depop-fee-calculator": ["depop_us", "vinted_us", "mercari_us", "poshmark_us"],
+    "poshmark-fee-calculator": ["poshmark_us", "depop_us", "mercari_us", "vinted_us", "ebay_us"],
+    "shopify-profit-calculator": ["shopify_basic", "etsy_us", "ebay_us", "amazon_fba"],
+    "amazon-fba-margin-calculator": ["amazon_fba", "shopify_basic", "etsy_us", "ebay_us"],
+  };
 
-    const scenarios: EcommercePlatformKey[] = [
-      "shopify_basic",
-      "etsy_us",
-      "ebay_us",
-      "amazon_fba",
-    ];
+  if (ecomSlugMap[toolSlug]) {
+    const priceMatch = keyword.match(/\$\s*(\d+(?:\.\d+)?)/);
+    const sellingPrice = priceMatch ? Math.max(5, Number(priceMatch[1])) : 40;
+    const isDigital = toolSlug === "gumroad-vs-paddle-fee-calculator";
+    const isResale = ["mercari-fee-calculator", "whatnot-fee-calculator", "vinted-seller-profit-calculator", "depop-fee-calculator", "poshmark-fee-calculator"].includes(toolSlug);
+    const shippingCharged = isDigital ? 0 : isResale ? 0 : 5;
+    const productCost = isDigital ? 0 : Number((sellingPrice * 0.3).toFixed(2));
+    const shippingCost = isDigital ? 0 : isResale ? 0 : 4.5;
+    const adMatch = keyword.match(/\$(\d+(?:\.\d+)?)\s*ad/i);
+    const adCostPerOrder = adMatch ? Number(adMatch[1]) : isResale || isDigital ? 0 : Number((sellingPrice * 0.12).toFixed(2));
+
+    const scenarios = ecomSlugMap[toolSlug];
     const rows = scenarios.map((platform) => {
       const r = calculateEcommerceMargin({
         platform,
@@ -440,18 +451,14 @@ export function buildVerifiedSimulationMarkdown(toolSlug: string, keyword = ""):
       return `| ${ECOMMERCE_PLATFORMS[platform].label} | $${r.grossRevenue.toFixed(2)} | $${r.platformFees.toFixed(2)} | $${r.netProfit.toFixed(2)} | ${r.profitMarginPct.toFixed(1)}% | ${r.breakEvenRoas.toFixed(2)}x |`;
     });
     return [
-      `Verified Simulation ($${sellingPrice} item + $${shippingCharged} buyer shipping = $${(
-        sellingPrice + shippingCharged
-      ).toFixed(2)} gross order, $${productCost} COGS, $${shippingCost.toFixed(
-        2
-      )} shipping cost, $${adCostPerOrder} ad spend):`,
+      `Verified Simulation ($${sellingPrice} item, $${shippingCharged} buyer-paid shipping included in gross, $${productCost} sourcing/COGS, $${shippingCost.toFixed(2)} seller shipping subsidy, $${adCostPerOrder} ad spend):`,
       "| Platform | Gross Revenue | Platform Fees | Net Profit | Net Margin | Break-Even ROAS |",
       "| --- | ---: | ---: | ---: | ---: | ---: |",
       ...rows,
     ].join("\n");
   }
 
-  if (toolSlug === "freelance-rate-calculator") {
+  if (toolSlug === "freelance-rate-calculator" || toolSlug.includes("freelance") || toolSlug.includes("consultant")) {
     const incomeMatch = keyword.match(/\$\s*(\d{2,3}),?(\d{3})/);
     const extracted = incomeMatch ? Number(`${incomeMatch[1]}${incomeMatch[2]}`) : null;
     const baseIncomes = [60000, 85000, 110000, 150000];
