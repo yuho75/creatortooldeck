@@ -58,12 +58,24 @@ export function resolveInlineInternalLinks(
     appliedCount += 1;
 
     const href = escapeAttr(target.relativePath);
-    if (mode === "blogger") {
-      return `<a href="${href}" style="color:#2563eb;text-decoration:underline;text-underline-offset:3px;font-weight:600;">${anchor}</a>`;
-    }
-    return `<a href="${href}">${anchor}</a>`;
+    return `<a href="${href}" style="color:#2563eb;text-decoration:underline;text-underline-offset:3px;font-weight:600;">${anchor}</a>`;
   });
 
   // Safety sweep: unwrap any slightly malformed [[LINK:...|text]] if Gemini ever produced non-numeric index
-  return replaced.replace(/\[\[\s*LINK\s*:[^|\]]*\|\s*([^\]]+?)\s*\]\]/gi, "$1");
+  let finalHtml = replaced.replace(/\[\[\s*LINK\s*:[^|\]]*\|\s*([^\]]+?)\s*\]\]/gi, "$1");
+
+  // Site 2 guarantee: ensure the primary calculator target (targets[0]) is ALWAYS linked in-body
+  if (mode === "site2" && targets[0] && !usedPaths.has(targets[0].relativePath)) {
+    const primaryHref = escapeAttr(targets[0].relativePath);
+    const shortLabel = targets[0].title.replace(/\s*\(Free Tool\)\s*/i, "").trim();
+    const fallbackNote = `<p>Want to test your own numbers right now? Open our free <a href="${primaryHref}" style="color:#2563eb;text-decoration:underline;text-underline-offset:3px;font-weight:600;">${shortLabel}</a> to run instant side-by-side profit scenarios in your browser.</p>`;
+    const firstH2 = finalHtml.indexOf("<h2>");
+    if (firstH2 !== -1) {
+      finalHtml = `${finalHtml.slice(0, firstH2)}${fallbackNote}\n${finalHtml.slice(firstH2)}`;
+    } else {
+      finalHtml = `${finalHtml}\n${fallbackNote}`;
+    }
+  }
+
+  return finalHtml;
 }

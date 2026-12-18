@@ -189,10 +189,11 @@ REQUIRED 5 FAQs inside the "faqs" array:
 - 5 realistic long-tail search questions, each answered in 50–80 words with concrete guidance.
 
 CONTEXTUAL IN-BODY INTERNAL LINKING (CRITICAL FOR SEO & DWELL TIME):
-- When LIVE_SITE_TARGETS is provided below, naturally weave **2 to 4** contextual internal links inside your <p> body paragraphs using the exact token format: [[LINK:index|short natural phrase]].
-- ANCHOR TEXT RULE (CRITICAL): The anchor phrase MUST be a **short, natural 2–5 word phrase** that fits seamlessly into your sentence grammar—NEVER paste the full article or tool title!
-  - BAD: "Check our [[LINK:2|Whatnot Seller Fee & Live Auction Profit Calculator (2026)]] first."
-  - GOOD: "Check your net payout with a [[LINK:2|Whatnot fee calculator]] before setting your starting bid."
+- When LIVE_SITE_TARGETS is provided below, you MUST naturally weave **3 to 4** contextual internal links inside your <p> body paragraphs using the exact token format: [[LINK:index|short natural phrase]].
+- MANDATORY: Index [0] is the PRIMARY target calculator for this article — you MUST include [[LINK:0|short calculator name]] naturally inside introHtml or Section 1/2/6, plus 2 to 3 additional closely related tools or guides from LIVE_SITE_TARGETS!
+- ANCHOR TEXT RULE (CRITICAL): The anchor phrase MUST be a **short, natural 2–5 word phrase** (under 40 characters) that fits seamlessly into your sentence grammar—NEVER paste the full article or tool title!
+  - BAD: "Check our [[LINK:0|Whatnot Seller Fee & Live Auction Profit Calculator (2026)]] first."
+  - GOOD: "Check your net payout with our [[LINK:0|Whatnot fee calculator]] before setting your starting bid."
 - Rules: ONLY use valid index numbers from LIVE_SITE_TARGETS, max 1 link per paragraph, never repeat the same index, never place tokens inside headings or table headers, and NEVER invent raw URLs.
 
 Return STRICT JSON with keys:
@@ -259,11 +260,22 @@ Return STRICT JSON with keys:
       inlineLinkTargets = [];
     }
   } else {
-    // Site 2: Combine all live tools + currently published Supabase English blog posts
-    const toolTargets: InternalLinkTarget[] = [
-      ...mvpTools.map((t) => ({ title: `${t.name} (Free Tool)`, relativePath: `/tools/${t.slug}` })),
-      ...pseoTools.map((t) => ({ title: `${t.name} (Free Tool)`, relativePath: `/tools/${t.slug}` })),
+    // Site 2: Put the selected relatedToolSlug FIRST at index [0], followed by all other live tools + published blog posts
+    const allTools: InternalLinkTarget[] = [
+      ...mvpTools.map((t) => ({ title: `${t.shortName} — ${t.name} (Free Tool)`, relativePath: `/tools/${t.slug}` })),
+      ...pseoTools.map((t) => ({ title: `${t.shortName} — ${t.name} (Free Tool)`, relativePath: `/tools/${t.slug}` })),
     ];
+    const primaryPath = relatedToolSlug ? `/tools/${relatedToolSlug}` : "";
+    const primaryTool = primaryPath ? allTools.find((t) => t.relativePath === primaryPath) : undefined;
+    const toolTargets: InternalLinkTarget[] = primaryTool
+      ? [
+          {
+            title: `${primaryTool.title.split(" — ")[0]} (Free Tool)`,
+            relativePath: primaryTool.relativePath,
+          },
+          ...allTools.filter((t) => t.relativePath !== primaryPath),
+        ]
+      : allTools;
     let blogTargets: InternalLinkTarget[] = [];
     const supabase = getSupabaseServerClient();
     if (supabase) {
