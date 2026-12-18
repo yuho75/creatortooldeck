@@ -5,7 +5,7 @@
 
 const DEFAULT_FALLBACK_MODELS = [
   "gemini-2.5-flash",
-  "gemini-2.5-pro",
+  "gemini-3.0-flash",
 ];
 
 function sleep(ms: number) {
