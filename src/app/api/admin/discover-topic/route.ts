@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { fetchLiveBloggerPosts } from "@/lib/bloggerHelper";
+import { callGeminiResilient } from "@/lib/geminiHelper";
 
 export const maxDuration = 60;
 
@@ -56,16 +57,8 @@ async function callGeminiDiscovery(geminiKey: string, prompt: string, useSearchG
     body.tools = [{ google_search: {} }];
   }
 
-  return fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-      geminiKey
-    )}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }
-  );
+  const { res } = await callGeminiResilient(geminiKey, body);
+  return res;
 }
 
 export async function POST(req: NextRequest) {

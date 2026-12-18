@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
+import { callGeminiResilient } from "@/lib/geminiHelper";
 
 interface ReviewPayload {
   targetSite: "site2_main" | "site1_blogger";
@@ -265,23 +266,14 @@ DRAFT HTML TO AUDIT:
 ${body.contentHtml.slice(0, 18000)}`;
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-        geminiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: reviewerPrompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            maxOutputTokens: 2048,
-          },
-        }),
-      }
-    );
+    const { res } = await callGeminiResilient(geminiKey, {
+      contents: [{ role: "user", parts: [{ text: reviewerPrompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.2,
+        maxOutputTokens: 2048,
+      },
+    });
 
     if (!res.ok) {
       const errText = await res.text();

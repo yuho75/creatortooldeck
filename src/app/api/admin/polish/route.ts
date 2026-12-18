@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/adminAuth";
+import { callGeminiResilient } from "@/lib/geminiHelper";
 
 interface PolishPayload {
   targetSite: "site2_main" | "site1_blogger";
@@ -49,23 +50,14 @@ CURRENT HTML:
 ${body.contentHtml}`;
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-        geminiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.35,
-            maxOutputTokens: 8192,
-          },
-        }),
-      }
-    );
+    const { res } = await callGeminiResilient(geminiKey, {
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.35,
+        maxOutputTokens: 8192,
+      },
+    });
 
     if (!res.ok) {
       const errText = await res.text();
