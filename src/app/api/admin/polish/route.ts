@@ -35,7 +35,7 @@ Check and fix ALL of the following:
 1. Consistency between Title, Excerpt, and all numbers/tables inside Content HTML (fix any contradictions immediately).
 2. Remove generic AI clichés and make the tone crisp, human, practical, and trustworthy.
 3. Preserve or deepen substance to maintain a thorough, high-value guide (for English Site 2, keep 1,200–1,600 words with concrete scenarios & FAQs; do NOT shorten or summarize away details).
-4. Preserve valid semantic HTML (<p>, <h2>, <h3>, <ul>, <ol>, <table>, <strong>) without <h1> or markdown fences.
+4. CRITICAL PRESERVATION RULE: Preserve valid semantic HTML (<p>, <h2>, <h3>, <ul>, <ol>, <table>, <strong>) without <h1> or markdown fences, AND STRICTLY PRESERVE ALL existing <figure>/<img> cover thumbnails, ALL <a href="..."> internal links (including their exact href and inline styles), and ALL styled CTA boxes intact! Never delete or alter existing relative href URLs.
 
 Return STRICT JSON with keys:
 - title

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   CalendarClock,
   CheckCircle2,
   ExternalLink,
@@ -13,12 +14,14 @@ import {
   Pencil,
   RefreshCw,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   XCircle,
 } from "lucide-react";
 import { mvpTools } from "@/config/site";
 import { pseoTools } from "@/config/pseoTools";
+import type { ReviewReport } from "@/app/api/admin/review/route";
 
 interface IntegrationStatus {
   supabase: boolean;
@@ -139,6 +142,9 @@ export function AdminStudio() {
   const [editorTab, setEditorTab] = useState<"preview" | "html">("preview");
   const [polishInstruction, setPolishInstruction] = useState("");
   const [loadingPolish, setLoadingPolish] = useState(false);
+  const [loadingReview, setLoadingReview] = useState(false);
+  const [reviewReport, setReviewReport] = useState<ReviewReport | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [scheduledLocal, setScheduledLocal] = useState<string>(() => getPresetLocalDatetime(1, 9));
   const [editingSlugNotice, setEditingSlugNotice] = useState<string | null>(null);
 
@@ -223,6 +229,8 @@ export function AdminStudio() {
     setVerifiedSim("");
     setKoreanSummary([]);
     setPolishInstruction("");
+    setReviewReport(null);
+    setReviewError(null);
     setEditingSlugNotice(null);
     setFeedback(null);
   }
@@ -248,6 +256,8 @@ export function AdminStudio() {
       }
     }
     setEditingSlugNotice(post.slug);
+    setReviewReport(null);
+    setReviewError(null);
     setFeedback({
       type: "ok",
       msg: `기존 글("${post.title}")을 에디터에 불러왔습니다. 수정 후 [임시저장] 또는 [발행]을 누르면 덮어쓰기 저장됩니다.`,
@@ -312,9 +322,60 @@ export function AdminStudio() {
     }
   }
 
+  async function runAutoReview(override?: {
+    targetSite?: "site2_main" | "site1_blogger";
+    keyword?: string;
+    title?: string;
+    slug?: string;
+    excerpt?: string;
+    category?: string;
+    contentHtml?: string;
+    verifiedSimulation?: string;
+    handsOnNotes?: string;
+  }) {
+    const nextTitle = override?.title ?? title;
+    const nextHtml = override?.contentHtml ?? contentHtml;
+    if (!nextTitle || !nextHtml) return;
+
+    setLoadingReview(true);
+    setReviewError(null);
+    try {
+      const res = await fetch("/api/admin/review", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": password,
+        },
+        body: JSON.stringify({
+          targetSite: override?.targetSite ?? targetSite,
+          keyword: override?.keyword ?? keyword,
+          title: nextTitle,
+          slug: override?.slug ?? slug,
+          excerpt: override?.excerpt ?? excerpt,
+          category: override?.category ?? category,
+          contentHtml: nextHtml,
+          verifiedSimulation: override?.verifiedSimulation ?? verifiedSim,
+          handsOnNotes: override?.handsOnNotes ?? handsOnNotes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReviewError(data.error || "자동 검수에 실패했습니다.");
+        return;
+      }
+      setReviewReport(data.report as ReviewReport);
+    } catch {
+      setReviewError("자동 검수 중 네트워크 오류가 발생했습니다.");
+    } finally {
+      setLoadingReview(false);
+    }
+  }
+
   async function handleGenerateDraft() {
     setFeedback(null);
     setEditingSlugNotice(null);
+    setReviewReport(null);
+    setReviewError(null);
     setLoadingGen(true);
     try {
       const res = await fetch("/api/admin/generate", {
@@ -336,13 +397,20 @@ export function AdminStudio() {
         return;
       }
       const d = data.draft;
-      setTitle(d.title || "");
-      setSlug(d.slug || "");
-      setExcerpt(d.excerpt || "");
-      setCategory(d.category || "");
+      const genTitle = d.title || "";
+      const genSlug = d.slug || "";
+      const genExcerpt = d.excerpt || "";
+      const genCategory = d.category || "";
+      const genHtml = d.contentHtml || "";
+      const genSim = d.verifiedSimulation || "";
+
+      setTitle(genTitle);
+      setSlug(genSlug);
+      setExcerpt(genExcerpt);
+      setCategory(genCategory);
       setTagsText((d.tags || []).join(", "));
-      setContentHtml(d.contentHtml || "");
-      setVerifiedSim(d.verifiedSimulation || "");
+      setContentHtml(genHtml);
+      setVerifiedSim(genSim);
       setKoreanSummary(Array.isArray(d.koreanSummary) ? d.koreanSummary : []);
       setEditorTab("preview");
       setFeedback({
@@ -350,8 +418,23 @@ export function AdminStudio() {
         msg:
           data.mode === "demo"
             ? "데모 초안이 생성되었습니다. .env.local에 GEMINI_API_KEY를 넣으면 실제 AI 초안이 생성됩니다."
-            : "AI 초안 생성 완료! 3분 검수 후 [임시저장] 또는 [발행]을 눌러주세요.",
+            : "AI 초안 생성 완료! 지금 독립 AI 편집장이 오류·분량·SEO를 자동 검수하고 있습니다...",
       });
+      setLoadingGen(false);
+
+      // Automatically trigger independent Editor-in-Chief QA review right after draft creation
+      await runAutoReview({
+        targetSite,
+        keyword,
+        title: genTitle,
+        slug: genSlug,
+        excerpt: genExcerpt,
+        category: genCategory,
+        contentHtml: genHtml,
+        verifiedSimulation: genSim,
+        handsOnNotes,
+      });
+      return;
     } catch {
       setFeedback({ type: "err", msg: "Network error while generating draft." });
     } finally {
@@ -359,11 +442,15 @@ export function AdminStudio() {
     }
   }
 
-  async function handlePolishDraft() {
+  async function handlePolishDraft(customInstruction?: string) {
     if (!title || !contentHtml) return;
     setFeedback(null);
     setLoadingPolish(true);
     try {
+      const instructionToUse =
+        typeof customInstruction === "string" && customInstruction.trim()
+          ? customInstruction.trim()
+          : polishInstruction;
       const res = await fetch("/api/admin/polish", {
         method: "POST",
         headers: {
@@ -375,23 +462,41 @@ export function AdminStudio() {
           title,
           excerpt,
           contentHtml,
-          koreanInstruction: polishInstruction,
+          koreanInstruction: instructionToUse,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ type: "err", msg: data.error || "AI 검수 실패" });
+        setFeedback({ type: "err", msg: data.error || "AI 수정 실패" });
         return;
       }
-      setTitle(data.polished.title);
-      setExcerpt(data.polished.excerpt);
-      setContentHtml(data.polished.contentHtml);
+      const nextTitle = data.polished.title || title;
+      const nextExcerpt = data.polished.excerpt || excerpt;
+      const nextHtml = data.polished.contentHtml || contentHtml;
+
+      setTitle(nextTitle);
+      setExcerpt(nextExcerpt);
+      setContentHtml(nextHtml);
       setKoreanSummary(data.polished.koreanSummary || []);
       setPolishInstruction("");
       setFeedback({
         type: "ok",
-        msg: "AI 편집장 자동 검수 & 원어민 교정 완료! 위 한국어 검수 리포트를 확인하고 발행하세요.",
+        msg: "AI 자동 수정 완료! 수정된 글로 편집장 재검수를 바로 진행합니다...",
       });
+      setLoadingPolish(false);
+
+      await runAutoReview({
+        targetSite,
+        keyword,
+        title: nextTitle,
+        slug,
+        excerpt: nextExcerpt,
+        category,
+        contentHtml: nextHtml,
+        verifiedSimulation: verifiedSim,
+        handsOnNotes,
+      });
+      return;
     } catch {
       setFeedback({ type: "err", msg: "네트워크 오류가 발생했습니다." });
     } finally {
@@ -401,6 +506,15 @@ export function AdminStudio() {
 
   async function handlePublish(publishStatus: "draft" | "scheduled" | "published") {
     setFeedback(null);
+    if (
+      publishStatus !== "draft" &&
+      reviewReport?.verdict === "fail" &&
+      !window.confirm(
+        `AI 편집장 자동 검수에서 치명적 오류가 발견되었습니다 (${reviewReport.score}점).\n[✨ 지적 사항 AI 자동 수정]을 먼저 실행하는 것을 권장합니다.\n그래도 이대로 발행하시겠습니까?`
+      )
+    ) {
+      return;
+    }
     if (publishStatus === "scheduled" && !scheduledLocal) {
       setFeedback({ type: "err", msg: "예약 발행 날짜와 시간을 선택해 주세요." });
       return;
@@ -799,6 +913,162 @@ export function AdminStudio() {
             />
           </div>
 
+          {/* Independent AI Editor-in-Chief Auto-Review Panel */}
+          {loadingReview || reviewReport || reviewError || (title && contentHtml) ? (
+            <div
+              className={`rounded-2xl border p-4 text-xs ${
+                loadingReview
+                  ? "border-indigo-200 bg-indigo-50/50"
+                  : reviewReport?.verdict === "pass"
+                    ? "border-emerald-300 bg-emerald-50/60"
+                    : reviewReport?.verdict === "warn"
+                      ? "border-amber-300 bg-amber-50/60"
+                      : reviewReport?.verdict === "fail"
+                        ? "border-rose-300 bg-rose-50/70"
+                        : "border-slate-200 bg-slate-50"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {reviewReport?.verdict === "fail" ? (
+                    <AlertTriangle className="h-4 w-4 text-rose-600" />
+                  ) : (
+                    <ShieldCheck
+                      className={`h-4 w-4 ${
+                        reviewReport?.verdict === "pass"
+                          ? "text-emerald-600"
+                          : reviewReport?.verdict === "warn"
+                            ? "text-amber-600"
+                            : "text-indigo-600"
+                      }`}
+                    />
+                  )}
+                  <span className="font-extrabold text-slate-900">
+                    🛡️ AI 편집장 자동 검수 성적표
+                  </span>
+                  {reviewReport ? (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        reviewReport.verdict === "pass"
+                          ? "bg-emerald-600 text-white"
+                          : reviewReport.verdict === "warn"
+                            ? "bg-amber-500 text-white"
+                            : "bg-rose-600 text-white"
+                      }`}
+                    >
+                      {reviewReport.score}점 &middot; {reviewReport.verdictLabel}
+                    </span>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={loadingReview || loadingPolish || !title || !contentHtml}
+                  onClick={() => runAutoReview()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  <RefreshCw className={`h-3 w-3 ${loadingReview ? "animate-spin" : ""}`} />
+                  {loadingReview ? "검수 중..." : reviewReport ? "다시 검수" : "지금 검수하기"}
+                </button>
+              </div>
+
+              {loadingReview ? (
+                <p className="mt-2.5 text-xs font-medium text-indigo-800">
+                  ⏳ 독립 AI 편집장이 수치 오류·분량·SEO·내부링크·가독성을 깐깐하게 점검하고 있습니다... (약 4~6초)
+                </p>
+              ) : reviewError ? (
+                <p className="mt-2 text-xs font-semibold text-rose-700">{reviewError}</p>
+              ) : reviewReport ? (
+                <div className="mt-3 space-y-3">
+                  <p className="font-semibold leading-5 text-slate-800">
+                    {reviewReport.verdictSummary}
+                  </p>
+
+                  {/* Deterministic Mechanical Checks */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {reviewReport.codeChecks.map((chk) => (
+                      <span
+                        key={chk.id}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ring-1 ${
+                          chk.status === "pass"
+                            ? "bg-white text-emerald-800 ring-emerald-200"
+                            : chk.status === "warn"
+                              ? "bg-white text-amber-800 ring-amber-200"
+                              : "bg-white text-rose-800 ring-rose-300"
+                        }`}
+                      >
+                        {chk.status === "pass" ? "✅" : chk.status === "warn" ? "⚠️" : "❌"}{" "}
+                        {chk.label}: <span className="font-normal">{chk.detail}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Critical Issues */}
+                  {reviewReport.criticalIssues.length > 0 ? (
+                    <div className="rounded-xl border border-rose-200 bg-white p-3">
+                      <p className="font-bold text-rose-700">❌ 치명적 오류 (발행 전 필수 수정)</p>
+                      <ul className="mt-1.5 space-y-1.5 text-slate-700">
+                        {reviewReport.criticalIssues.map((item, idx) => (
+                          <li key={idx} className="leading-5">
+                            <strong className="text-rose-800">{item.title}:</strong> {item.detail}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {/* Warnings */}
+                  {reviewReport.warnings.length > 0 ? (
+                    <div className="rounded-xl border border-amber-200 bg-white p-3">
+                      <p className="font-bold text-amber-800">⚠️ 개선 권장 사항</p>
+                      <ul className="mt-1.5 space-y-1 text-slate-700">
+                        {reviewReport.warnings.map((item, idx) => (
+                          <li key={idx} className="leading-5">
+                            <strong className="text-amber-900">{item.title}:</strong> {item.detail}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {/* Strengths */}
+                  {reviewReport.strengths.length > 0 ? (
+                    <div className="rounded-xl border border-emerald-200/80 bg-white/90 p-3">
+                      <p className="font-bold text-emerald-800">✅ 잘 작성된 점</p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
+                        {reviewReport.strengths.map((s, idx) => (
+                          <li key={idx} className="leading-5">{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {/* 1-Click Auto-Fix & Re-Review Button */}
+                  {(reviewReport.criticalIssues.length > 0 ||
+                    reviewReport.warnings.length > 0 ||
+                    reviewReport.score < 85) &&
+                  reviewReport.autoFixPrompt ? (
+                    <button
+                      type="button"
+                      disabled={loadingPolish || loadingReview}
+                      onClick={() => handlePolishDraft(reviewReport.autoFixPrompt)}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {loadingPolish
+                        ? "지적된 오류 AI 자동 수정 중..."
+                        : "✨ 지적 사항 AI로 한 번에 자동 수정 후 재검수하기"}
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-[11px] text-slate-600">
+                  불러온 글의 오류·분량·SEO를 확인하려면 오른쪽 <strong>[지금 검수하기]</strong>를 눌러주세요.
+                </p>
+              )}
+            </div>
+          ) : null}
+
           {koreanSummary.length > 0 ? (
             <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs text-indigo-950">
               <p className="font-bold text-indigo-800">🇰🇷 한국어 30초 자동 검수 리포트</p>
@@ -886,8 +1156,8 @@ export function AdminStudio() {
               />
               <button
                 type="button"
-                disabled={loadingPolish || !contentHtml}
-                onClick={handlePolishDraft}
+                disabled={loadingPolish || loadingReview || !contentHtml}
+                onClick={() => handlePolishDraft()}
                 className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
               >
                 <Sparkles className="h-3.5 w-3.5" />
